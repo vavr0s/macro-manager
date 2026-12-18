@@ -117,6 +117,15 @@ Macros := []
 MasterOn := true
 OverlayPos := "tc"     ; in-game overlay of the All macros switch: off / tl / tc / tr / bl / br (macros.ini [main] overlay)
 OvGui := 0, OvState := 0, OvMenu := 0
+; conquest overlay (31_conquest.ahk): macros.ini [main] conquest / conqapp / conqpos
+ConqOn := false, ConqApp := "TClient.exe", ConqPos := "tl"
+ConqGui := 0, ConqState := 0, ConqMenuObj := 0
+ConqAreas := ["Mosud Spy Camp", "Teiyon Kaos Abbey", "Land of Fire", "Wanderer's Encampment", "Fort of the Admirer"
+    , "Spirit Sanctuary", "Lost Fort", "Village of Lumberjacks", "Small Village", "Jungle Fort", "Hunters' Encampment", "Jullulia"]
+ConqStart := 21 * 60, ConqEnd := 21 * 60 + 30, ConqLockAt := 21 * 60 + 20   ; minutes of the day
+ConqCooldown := 600                    ; seconds after a conquest until the area opens again
+ConqShowBefore := 5                    ; the overlay appears this many minutes before the war (countdown to 21:00)
+ConqWords := ["occup", "conquer", "captur", "seiz", "taken", "took"]      ; a conquest line has one of these
 Registered := []
 Populating := false
 HoverHwnd := 0
@@ -278,6 +287,7 @@ A_TrayMenu.Add(_T("Check for updates at start"), ToggleAutoUpd)
 if AutoUpd
     A_TrayMenu.Check(_T("Check for updates at start"))
 OvMenu := OverlayMenu()
+ConqMenuObj := ConqMenu()
 A_TrayMenu.Add(_T("Uninstall..."), (*) => UninstallApp())
 A_TrayMenu.Add(_T("Exit"), (*) => ExitApp())
 A_TrayMenu.Default := _T("Open window")
@@ -292,6 +302,7 @@ SetTimer(ModWatch, 250)              ; un-sticks Ctrl / Alt / Shift / Win that W
 ModHookStart()                       ; ... except those another program holds on purpose
 SetTimer(ScriptWatch, 1000)          ; a script macro whose script has finished is turned off
 OverlayStart()                       ; the All macros switch over the game
+ConquestStart()                      ; timers of the territory war over the game
 try Hotkey("~*RAlt up", AltGrUp)     ; AltGr released: make sure its Ctrl is released too
 OnMessage(0x18, OnMainShown)         ; WM_SHOWWINDOW: repaint the list when the window appears
 OnMessage(0x3, LibFollow)            ; WM_MOVE: the library panel moves with the main window

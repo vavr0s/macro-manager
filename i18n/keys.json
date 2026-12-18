@@ -1397,6 +1397,12 @@
    "HELP TOPIC TEXT (shown in the Help window, read as a manual)"
   ]
  },
+ "hlp_conquest": {
+  "en": "For the 4Story territory war (every day 21:00 - 21:30). A panel over the game lists all occupied areas: Open, the time until an area can be taken again, or Locked.\n\n- When an area is conquered, the game says so on the screen. The app reads that text (Windows text recognition, like a screenshot - the game is not touched) and starts a 10 minute timer for that area.\n- An area conquered at 21:20 or later stays Locked until the end of the war.\n- The panel appears 5 minutes before the war (time to the start) and only while the game is in front.\n\nRight-click the tray icon > Conquest overlay: Show turns it on or off, Game picks the game program (TClient.exe), and the corner sets where it sits. It is separate from the All macros overlay.\nGames in exclusive full screen hide it - use windowed or borderless mode.",
+  "ctx": [
+   "HELP TOPIC TEXT (shown in the Help window, read as a manual)"
+  ]
+ },
  "hlp_tips": {
   "en": "- The game does nothing: try raising the delays, make sure Only in app matches the game (use Select), and keep the app as administrator.\n- Character runs in one direction: keep direction pairs in Directions (a,d) and the delay between cycles small but not 0.\n- A macro does not start: check that it is ticked, All macros is on, it is in the current profile and the trigger key is set (not undefined).\n- Two macros with the same trigger key: only one of them works - use different keys, different profiles or different Press modes (short tap / double tap / long press).\n- Macros made before Exact delays existed keep their old timing. If you switch Exact delays on for one of them, it may play faster - then raise its delays a little.\n- Stuck key after an abort: press and release it once; the app releases keys it pressed when the macro stops.\n- Settings and scripts live in the config folder next to the app.",
   "ctx": [
@@ -1614,7 +1620,10 @@
  "Game: {1}": {
   "en": "Game: {1}",
   "ctx": [
-   "LibGameText() => (LibGameF = \"\" ? _T(\"All games\") : _T(\"Game: {1}\", LibGameF)) \"  ▾\""
+   "LibGameText() => (LibGameF = \"\" ? _T(\"All games\") : _T(\"Game: {1}\", LibGameF)) \"  ▾\"",
+   "sub.Add(_T(\"Game: {1}\", ConqApp), ConqPickApp)",
+   "old := _T(\"Game: {1}\", ConqApp)",
+   "ConqMenuObj.Rename(old, _T(\"Game: {1}\", ConqApp))"
   ]
  },
  "Newest": {
@@ -2000,6 +2009,50 @@
   "en": "Bottom right",
   "ctx": [
    "OverlayPlaces() => [[\"off\", _T(\"Off\")], [\"tl\", _T(\"Top left\")], [\"tc\", _T(\"Top center\")], [\"tr\", _T(\"Top right\")], [\"bl\", _T(\"Bottom left\")], [\"br\", _T(\"Bottom right\")]]"
+  ]
+ },
+ "Conquest": {
+  "en": "Conquest",
+  "ctx": [
+   "ConqText(gr, _T(\"Conquest\"), fontH, fmtL, tx, 0, w - tx - pad, headH, 0xFFD0AE6B)"
+  ]
+ },
+ "starts in {1}": {
+  "en": "starts in {1}",
+  "ctx": [
+   "right := now < ConqStart * 60 ? _T(\"starts in {1}\", ConqMMSS(ConqStart * 60 - now)) : _T(\"ends in {1}\", ConqMMSS(ConqEnd * 60 - now))"
+  ]
+ },
+ "ends in {1}": {
+  "en": "ends in {1}",
+  "ctx": [
+   "right := now < ConqStart * 60 ? _T(\"starts in {1}\", ConqMMSS(ConqStart * 60 - now)) : _T(\"ends in {1}\", ConqMMSS(ConqEnd * 60 - now))"
+  ]
+ },
+ "Locked": {
+  "en": "Locked",
+  "ctx": [
+   "st := _T(\"Locked\"), col := 0xFF6E7380, nameCol := 0xFF6E7380"
+  ]
+ },
+ "Open": {
+  "en": "Open",
+  "ctx": [
+   "st := _T(\"Open\"), col := 0xFF3FE07F, nameCol := 0xFFECECEF"
+  ]
+ },
+ "Show": {
+  "en": "Show",
+  "ctx": [
+   "sub.Add(_T(\"Show\"), ConqToggle)",
+   "ConqOn ? sub.Check(_T(\"Show\")) : sub.Uncheck(_T(\"Show\"))",
+   "ConqOn ? sub.Check(_T(\"Show\")) : sub.Uncheck(_T(\"Show\"))"
+  ]
+ },
+ "Conquest overlay": {
+  "en": "Conquest overlay",
+  "ctx": [
+   "A_TrayMenu.Add(_T(\"Conquest overlay\"), sub)"
   ]
  },
  "Release notes": {

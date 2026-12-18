@@ -1,14 +1,18 @@
 {
   "en": [
-    "In-game overlay: a small bar over the game shows whether All macros is on (gold) or off (grey), also when you switch it with its toggle key. It appears only while the game is in front and lets the mouse through. Pick its corner or turn it off in the tray menu (right-click the icon > In-game overlay)."
+    "Conquest overlay for the 4Story territory war (21:00 - 21:30): a panel over the game lists all occupied areas - Open, the time until an area can be taken again (10 minutes after it was conquered), or Locked (conquered at 21:20 or later). The app reads the conquest messages on the screen by itself. Turn it on, pick the game and the corner in the tray menu (right-click the icon > Conquest overlay). Test version - please send feedback.",
+    "In-game overlay of the All macros switch (from 1.24.1)."
   ],
   "cs": [
-    "Overlay ve hře: malý pruh nad hrou ukazuje, jestli jsou Všechna makra zapnutá (zlatě), nebo vypnutá (šedě), i když je přepneš klávesou. Zobrazí se jen, když je hra v popředí, a myš jím prochází. Roh nebo vypnutí vybereš v nabídce ikony v oznamovací oblasti (pravé tlačítko > Overlay ve hře)."
+    "Overlay dobývání pro válku o území ve 4Story (21:00 - 21:30): panel nad hrou ukazuje všechna území - Volné, čas, za jak dlouho půjde území znovu dobýt (10 minut po dobytí), nebo Zamčeno (dobyto ve 21:20 nebo později). Hlášky o dobytí čte aplikace z obrazovky sama. Zapneš ho, vybereš hru a roh v nabídce ikony v oznamovací oblasti (pravé tlačítko > Overlay dobývání). Zkušební verze - pošli prosím zpětnou vazbu.",
+    "Overlay přepínače Všechna makra ve hře (od 1.24.1)."
   ],
   "pl": [
-    "Nakładka w grze: mały pasek nad grą pokazuje, czy Wszystkie makra są włączone (złoty) czy wyłączone (szary), także po przełączeniu klawiszem. Pojawia się tylko, gdy gra jest na pierwszym planie, i nie blokuje myszy. Róg lub wyłączenie wybierzesz w menu ikony w zasobniku (prawy przycisk > Nakładka w grze)."
+    "Nakładka podbojów na wojnę o terytoria w 4Story (21:00 - 21:30): panel nad grą pokazuje wszystkie obszary - Wolne, czas do ponownego podboju (10 minut po podbiciu) albo Zablokowane (podbite o 21:20 lub później). Aplikacja sama odczytuje komunikaty o podboju z ekranu. Włącz ją, wybierz grę i róg w menu ikony w zasobniku (prawy przycisk > Nakładka podbojów). Wersja testowa - prosimy o opinie.",
+    "Nakładka przełącznika Wszystkie makra w grze (od 1.24.1)."
   ],
   "de": [
-    "In-Game-Overlay: Eine kleine Leiste über dem Spiel zeigt, ob Alle Makros an (gold) oder aus (grau) ist - auch wenn du sie per Taste umschaltest. Sie erscheint nur, wenn das Spiel im Vordergrund ist, und lässt die Maus durch. Ecke wählen oder ausschalten im Tray-Menü (Rechtsklick auf das Symbol > In-Game-Overlay)."
+    "Eroberungs-Overlay für den Gebietskrieg in 4Story (21:00 - 21:30): ein Feld über dem Spiel listet alle Gebiete - Offen, die Zeit bis zur nächsten Eroberung (10 Minuten danach) oder Gesperrt (ab 21:20 erobert). Die App liest die Eroberungsmeldungen selbst vom Bildschirm. Einschalten, Spiel und Ecke wählen im Tray-Menü (Rechtsklick auf das Symbol > Eroberungs-Overlay). Testversion - bitte Feedback geben.",
+    "In-Game-Overlay des Schalters Alle Makros (seit 1.24.1)."
   ]
 }

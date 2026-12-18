@@ -7,9 +7,7 @@
 
 OverlayStart() {
     global OvGui
-    OvGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x080800A8")    ; NOACTIVATE | LAYERED | TRANSPARENT | TOOLWINDOW
-    OvGui.Show("NA x-3000 y-3000 w10 h10")
-    WinSetExStyle("+0x20", OvGui.Hwnd)
+    OvGui := LayeredWindow()
     SetTimer(OverlayTick, 150)
 }
 
@@ -32,10 +30,8 @@ OverlayTick() {
         OverlayPaint(s)
         last := key
     }
-    m := Round(12 * s), w := OvState.w, h := OvState.h
-    x := InStr(OverlayPos, "l") ? rc.x + m : InStr(OverlayPos, "r") ? rc.x + rc.w - w - m : rc.x + (rc.w - w) // 2
-    y := InStr(OverlayPos, "t") ? rc.y + m : rc.y + rc.h - h - m
-    OverlayBlit(x, y)
+    xy := OverlayPlace(rc, OverlayPos, OvState.w, OvState.h, s)
+    LayeredBlit(OvGui, OvState, xy[1], xy[2])
     if !shown {
         OvGui.Show("NA")
         shown := true
@@ -75,10 +71,7 @@ OverlayClient(hwnd) {
 ; draws the bar into a 32-bit DIB (premultiplied alpha) kept in OvState
 OverlayPaint(s) {
     global OvState
-    if (IsSet(OvState) && OvState) {
-        DllCall("SelectObject", "Ptr", OvState.dc, "Ptr", OvState.old, "Ptr")
-        DllCall("DeleteObject", "Ptr", OvState.bmp), DllCall("DeleteDC", "Ptr", OvState.dc)
-    }
+    LayerFree(OvState)
     if !GdipOn()
         return
     txt := _T("All macros")
@@ -100,13 +93,8 @@ OverlayPaint(s) {
     h := Round(32 * s), pad := Round(10 * s), ch := Round(15 * s), cw := Round(ch * 1.3478)
     swW := Round(34 * s), swH := Round(18 * s), gap := Round(8 * s)
     w := pad + cw + gap + Ceil(tw) + gap + swW + pad
-    ; 32-bit top-down DIB
-    bi := Buffer(40, 0)
-    NumPut("UInt", 40, "Int", w, "Int", -h, "UShort", 1, "UShort", 32, bi)
-    dc := DllCall("CreateCompatibleDC", "Ptr", 0, "Ptr")
-    bmp := DllCall("CreateDIBSection", "Ptr", dc, "Ptr", bi, "UInt", 0, "Ptr*", 0, "Ptr", 0, "UInt", 0, "Ptr")
-    old := DllCall("SelectObject", "Ptr", dc, "Ptr", bmp, "Ptr")
-    gr := GrOn(dc)
+    OvState := LayerNew(w, h)
+    gr := GrOn(OvState.dc)
     DllCall("gdiplus\GdipSetTextRenderingHint", "Ptr", gr, "Int", 4)     ; anti-aliased (ClearType needs a solid background)
     on := MasterOn
     FillRoundA(gr, 0, 0, w, h, h, 0xD80B0B0D)                              ; dark bar, slightly see-through
@@ -123,15 +111,48 @@ OverlayPaint(s) {
     DllCall("gdiplus\GdipDeleteGraphics", "Ptr", gr)
     DllCall("gdiplus\GdipDeleteStringFormat", "Ptr", fmt), DllCall("gdiplus\GdipDeleteFont", "Ptr", font)
     DllCall("gdiplus\GdipDeleteFontFamily", "Ptr", fam)
-    OvState := {dc: dc, bmp: bmp, old: old, w: w, h: h}
 }
 
-OverlayBlit(x, y) {
+; ---- shared by the overlays ----
+; an always-on-top window that never takes the focus and lets the mouse through; its picture comes from LayeredBlit
+LayeredWindow() {
+    g := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x080800A8")       ; NOACTIVATE | LAYERED | TRANSPARENT | TOOLWINDOW
+    g.Show("NA x-3000 y-3000 w10 h10")
+    WinSetExStyle("+0x20", g.Hwnd)
+    return g
+}
+
+; 32-bit top-down DIB to draw an overlay into (premultiplied alpha); LayerFree releases it
+LayerNew(w, h) {
+    bi := Buffer(40, 0)
+    NumPut("UInt", 40, "Int", w, "Int", -h, "UShort", 1, "UShort", 32, bi)
+    dc := DllCall("CreateCompatibleDC", "Ptr", 0, "Ptr")
+    bmp := DllCall("CreateDIBSection", "Ptr", dc, "Ptr", bi, "UInt", 0, "Ptr*", 0, "Ptr", 0, "UInt", 0, "Ptr")
+    old := DllCall("SelectObject", "Ptr", dc, "Ptr", bmp, "Ptr")
+    return {dc: dc, bmp: bmp, old: old, w: w, h: h}
+}
+
+LayerFree(st) {
+    if !(IsObject(st))
+        return
+    DllCall("SelectObject", "Ptr", st.dc, "Ptr", st.old, "Ptr")
+    DllCall("DeleteObject", "Ptr", st.bmp), DllCall("DeleteDC", "Ptr", st.dc)
+}
+
+LayeredBlit(g, st, x, y) {
     pt := Buffer(8), sz := Buffer(8), src := Buffer(8, 0), bl := Buffer(4)
-    NumPut("Int", x, "Int", y, pt), NumPut("Int", OvState.w, "Int", OvState.h, sz)
+    NumPut("Int", x, "Int", y, pt), NumPut("Int", st.w, "Int", st.h, sz)
     NumPut("UChar", 0, "UChar", 0, "UChar", 255, "UChar", 1, bl)           ; AC_SRC_OVER, alpha 255, AC_SRC_ALPHA
-    DllCall("UpdateLayeredWindow", "Ptr", OvGui.Hwnd, "Ptr", 0, "Ptr", pt, "Ptr", sz, "Ptr", OvState.dc, "Ptr", src, "UInt", 0, "Ptr", bl, "UInt", 2)
-    DllCall("SetWindowPos", "Ptr", OvGui.Hwnd, "Ptr", -1, "Int", 0, "Int", 0, "Int", 0, "Int", 0, "UInt", 0x13)  ; stay on top, no move / size / activate
+    DllCall("UpdateLayeredWindow", "Ptr", g.Hwnd, "Ptr", 0, "Ptr", pt, "Ptr", sz, "Ptr", st.dc, "Ptr", src, "UInt", 0, "Ptr", bl, "UInt", 2)
+    DllCall("SetWindowPos", "Ptr", g.Hwnd, "Ptr", -1, "Int", 0, "Int", 0, "Int", 0, "Int", 0, "UInt", 0x13)  ; stay on top, no move / size / activate
+}
+
+; top-left corner of a w x h overlay in corner `pos` (tl tc tr bl br) of the game's client area rc
+OverlayPlace(rc, pos, w, h, s) {
+    m := Round(12 * s)
+    x := InStr(pos, "l") ? rc.x + m : InStr(pos, "r") ? rc.x + rc.w - w - m : rc.x + (rc.w - w) // 2
+    y := InStr(pos, "t") ? rc.y + m : rc.y + rc.h - h - m
+    return [x, y]
 }
 
 ; rounded rectangle with an ARGB fill and, optionally, an ARGB outline (fill 0 = outline only)

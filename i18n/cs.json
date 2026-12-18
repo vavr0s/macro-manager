@@ -305,5 +305,13 @@
  "Top center": "Nahoře uprostřed",
  "Top right": "Vpravo nahoře",
  "Bottom left": "Vlevo dole",
- "Bottom right": "Vpravo dole"
+ "Bottom right": "Vpravo dole",
+ "Conquest overlay": "Overlay dobývání",
+ "Show": "Zobrazit",
+ "Conquest": "Dobývání",
+ "starts in {1}": "začíná za {1}",
+ "ends in {1}": "končí za {1}",
+ "Locked": "Zamčeno",
+ "Open": "Volné",
+ "hlp_conquest": "Pro válku o území ve 4Story (každý den 21:00 - 21:30). Panel nad hrou ukazuje všechna území: Volné, čas, za jak dlouho půjde území znovu dobýt, nebo Zamčeno.\n\n- Když je území dobyto, hra to napíše na obrazovku. Aplikace ten text přečte (rozpoznávání textu ve Windows, jako screenshot - do hry nezasahuje) a spustí pro území odpočet 10 minut.\n- Území dobyté ve 21:20 nebo později zůstane zamčené až do konce války.\n- Panel se objeví 5 minut před válkou (odpočet do začátku) a jen když je hra v popředí.\n\nPravým tlačítkem na ikonu v oznamovací oblasti > Overlay dobývání: Zobrazit ho zapne nebo vypne, Hra vybere program hry (TClient.exe) a roh určí, kde bude. Je oddělený od overlaye Všechna makra.\nHry v exkluzivním režimu celé obrazovky ho skryjí - použij režim v okně nebo bez okrajů."
 }

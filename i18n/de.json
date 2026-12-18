@@ -305,5 +305,13 @@
  "Top center": "Oben mittig",
  "Top right": "Oben rechts",
  "Bottom left": "Unten links",
- "Bottom right": "Unten rechts"
+ "Bottom right": "Unten rechts",
+ "Conquest overlay": "Eroberungs-Overlay",
+ "Show": "Anzeigen",
+ "Conquest": "Eroberung",
+ "starts in {1}": "Start in {1}",
+ "ends in {1}": "Ende in {1}",
+ "Locked": "Gesperrt",
+ "Open": "Offen",
+ "hlp_conquest": "Für den Gebietskrieg in 4Story (jeden Tag 21:00 - 21:30). Ein Feld über dem Spiel listet alle Gebiete: Offen, die Zeit bis zur nächsten Eroberung oder Gesperrt.\n\n- Wird ein Gebiet erobert, schreibt das Spiel es auf den Bildschirm. Die App liest diesen Text (Texterkennung von Windows, wie ein Screenshot - das Spiel wird nicht angetastet) und startet für das Gebiet einen 10-Minuten-Timer.\n- Ein Gebiet, das um 21:20 oder später erobert wird, bleibt bis zum Ende des Krieges gesperrt.\n- Das Feld erscheint 5 Minuten vor dem Krieg (Zeit bis zum Start) und nur, wenn das Spiel im Vordergrund ist.\n\nRechtsklick auf das Tray-Symbol > Eroberungs-Overlay: Anzeigen schaltet es ein oder aus, Spiel wählt das Spielprogramm (TClient.exe), die Ecke legt die Position fest. Es ist vom Overlay Alle Makros getrennt.\nSpiele im exklusiven Vollbild verdecken es - nutze den Fenster- oder randlosen Modus."
 }
