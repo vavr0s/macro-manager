@@ -1,18 +1,22 @@
 {
   "en": [
-    "Conquest overlay for the 4Story territory war (21:00 - 21:30): a panel over the game lists all occupied areas - Open, the time until an area can be taken again (10 minutes after it was conquered), or Locked (conquered at 21:20 or later). The app reads the conquest messages on the screen by itself. Turn it on, pick the game and the corner in the tray menu (right-click the icon > Conquest overlay). Test version - please send feedback.",
-    "In-game overlay of the All macros switch (from 1.24.1)."
+    "Conquest overlay reads the real 4Story message (bottom left, green: The guard from area <...> was beaten by the guild <...>. The conquered areas now belong to ...) and shows who holds each area: V = Valorian, D = Derion.",
+    "Faster and more reliable reading: only the message box is read, only the green text, and only when it changed.",
+    "Conquest overlay menu: Log what is read (for support) saves the read text to config\\conquest.log - send it when something is missed."
   ],
   "cs": [
-    "Overlay dobývání pro válku o území ve 4Story (21:00 - 21:30): panel nad hrou ukazuje všechna území - Volné, čas, za jak dlouho půjde území znovu dobýt (10 minut po dobytí), nebo Zamčeno (dobyto ve 21:20 nebo později). Hlášky o dobytí čte aplikace z obrazovky sama. Zapneš ho, vybereš hru a roh v nabídce ikony v oznamovací oblasti (pravé tlačítko > Overlay dobývání). Zkušební verze - pošli prosím zpětnou vazbu.",
-    "Overlay přepínače Všechna makra ve hře (od 1.24.1)."
+    "Overlay dobývání čte skutečnou hlášku 4Story (vlevo dole, zeleně: The guard from area <...> was beaten by the guild <...>. The conquered areas now belong to ...) a ukazuje, kdo území drží: V = Valorian, D = Derion.",
+    "Rychlejší a spolehlivější čtení: čte se jen okno se zprávami, jen zelený text a jen když se změnilo.",
+    "Nabídka Overlay dobývání: Zapisovat přečtený text (pro podporu) ukládá přečtený text do config\\conquest.log - pošli ho, když se něco nezachytí."
   ],
   "pl": [
-    "Nakładka podbojów na wojnę o terytoria w 4Story (21:00 - 21:30): panel nad grą pokazuje wszystkie obszary - Wolne, czas do ponownego podboju (10 minut po podbiciu) albo Zablokowane (podbite o 21:20 lub później). Aplikacja sama odczytuje komunikaty o podboju z ekranu. Włącz ją, wybierz grę i róg w menu ikony w zasobniku (prawy przycisk > Nakładka podbojów). Wersja testowa - prosimy o opinie.",
-    "Nakładka przełącznika Wszystkie makra w grze (od 1.24.1)."
+    "Nakładka podbojów czyta prawdziwy komunikat 4Story (na dole po lewej, zielony: The guard from area <...> was beaten by the guild <...>. The conquered areas now belong to ...) i pokazuje, kto trzyma obszar: V = Valorian, D = Derion.",
+    "Szybszy i pewniejszy odczyt: czytane jest tylko okno komunikatów, tylko zielony tekst i tylko po zmianie.",
+    "Menu Nakładka podbojów: Zapisuj odczytany tekst (dla wsparcia) zapisuje tekst do config\\conquest.log - wyślij go, gdy coś zostanie pominięte."
   ],
   "de": [
-    "Eroberungs-Overlay für den Gebietskrieg in 4Story (21:00 - 21:30): ein Feld über dem Spiel listet alle Gebiete - Offen, die Zeit bis zur nächsten Eroberung (10 Minuten danach) oder Gesperrt (ab 21:20 erobert). Die App liest die Eroberungsmeldungen selbst vom Bildschirm. Einschalten, Spiel und Ecke wählen im Tray-Menü (Rechtsklick auf das Symbol > Eroberungs-Overlay). Testversion - bitte Feedback geben.",
-    "In-Game-Overlay des Schalters Alle Makros (seit 1.24.1)."
+    "Das Eroberungs-Overlay liest die echte 4Story-Meldung (unten links, grün: The guard from area <...> was beaten by the guild <...>. The conquered areas now belong to ...) und zeigt, wer ein Gebiet hält: V = Valorian, D = Derion.",
+    "Schneller und zuverlässiger: gelesen wird nur das Meldungsfenster, nur grüner Text und nur nach einer Änderung.",
+    "Menü Eroberungs-Overlay: Gelesenen Text protokollieren (für den Support) speichert den Text in config\\conquest.log - schick ihn, wenn etwas fehlt."
   ]
 }

@@ -4,7 +4,17 @@
 ; screenshot; the game is not touched), enlarged (small game fonts read better) and handed to the engine.
 ; OcrLines(x, y, w, h) -> array of text lines (screen coordinates), [] when nothing / OCR not available.
 
-OcrLines(x, y, w, h, scale := 2) {
+; lastCrc / &crc: checksum of the picture - when it equals lastCrc, OCR is skipped and -1 returned
+OcrLines(x, y, w, h, scale := 2, green := false, lastCrc := -1, &crc := 0) {
+    sdc := DllCall("GetDC", "Ptr", 0, "Ptr")
+    lines := OcrFromDC(sdc, x, y, w, h, scale, green, lastCrc, &crc)
+    DllCall("ReleaseDC", "Ptr", 0, "Ptr", sdc)
+    return lines
+}
+
+; the same from any device context (a screen copy, or a picture in tests). green = keep only green text
+; (4Story system messages): a colour matrix turns green into black and everything else into white before OCR
+OcrFromDC(sdc, x, y, w, h, scale := 2, green := false, lastCrc := -1, &crc := 0) {
     static eng := 0, sbF := 0, failed := false
     if (failed || w < 8 || h < 8)
         return []
@@ -17,22 +27,30 @@ OcrLines(x, y, w, h, scale := 2) {
             return []
         }
     }
-    W := Round(w * scale), H := Round(h * scale)
-    ; screen -> 32-bit top-down DIB, enlarged
-    sdc := DllCall("GetDC", "Ptr", 0, "Ptr")
+    BW := Round(w * scale), BH := Round(h * scale)
+    ; source -> 32-bit top-down DIB, enlarged
     mdc := DllCall("CreateCompatibleDC", "Ptr", sdc, "Ptr")
     bi := Buffer(40, 0)
-    NumPut("UInt", 40, "Int", W, "Int", -H, "UShort", 1, "UShort", 32, bi)
+    NumPut("UInt", 40, "Int", BW, "Int", -BH, "UShort", 1, "UShort", 32, bi)
     hbm := DllCall("CreateDIBSection", "Ptr", mdc, "Ptr", bi, "UInt", 0, "Ptr*", &bits := 0, "Ptr", 0, "UInt", 0, "Ptr")
     obm := DllCall("SelectObject", "Ptr", mdc, "Ptr", hbm, "Ptr")
     DllCall("SetStretchBltMode", "Ptr", mdc, "Int", 4)                          ; HALFTONE: smooth enlargement
-    DllCall("StretchBlt", "Ptr", mdc, "Int", 0, "Int", 0, "Int", W, "Int", H, "Ptr", sdc, "Int", x, "Int", y, "Int", w, "Int", h, "UInt", 0x00CC0020)
-    DllCall("ReleaseDC", "Ptr", 0, "Ptr", sdc)
+    DllCall("StretchBlt", "Ptr", mdc, "Int", 0, "Int", 0, "Int", BW, "Int", BH, "Ptr", sdc, "Int", x, "Int", y, "Int", w, "Int", h, "UInt", 0x00CC0020)
+    if (green && GdipOn())
+        OcrGreen(mdc, bits, BW, BH)
+    if (IsSet(OcrDump) && OcrDump != "")                                       ; debugging: the picture OCR gets
+        OcrSave(bits, BW, BH, OcrDump)
+    crc := DllCall("ntdll\RtlComputeCrc32", "UInt", 0, "Ptr", bits, "UInt", BW * BH * 4, "UInt")
+    if (crc = lastCrc) {
+        DllCall("SelectObject", "Ptr", mdc, "Ptr", obm, "Ptr")
+        DllCall("DeleteObject", "Ptr", hbm), DllCall("DeleteDC", "Ptr", mdc)
+        return -1
+    }
     lines := []
     sbmp := 0, bbuf := 0, mref := 0, op := 0, res := 0
     try {
         ; SoftwareBitmap (Bgra8 = 87) and its pixel memory
-        ComCall(7, sbF, "Int", 87, "Int", W, "Int", H, "Int", 2, "Ptr*", &sbmp := 0)   ; CreateWithAlpha(.., Ignore): a screen copy has no alpha
+        ComCall(7, sbF, "Int", 87, "Int", BW, "Int", BH, "Int", 2, "Ptr*", &sbmp := 0)   ; CreateWithAlpha(.., Ignore): a screen copy has no alpha
         ComCall(15, sbmp, "Int", 2, "Ptr*", &bbuf := 0)                            ; LockBuffer(Write) -> IBitmapBuffer
         mb := ComObjQuery(bbuf, "{FBC4DD2A-245B-11E4-AF98-689423260CF8}")           ; IMemoryBuffer
         ComCall(6, mb, "Ptr*", &mref := 0)                                         ; CreateReference
@@ -41,8 +59,8 @@ OcrLines(x, y, w, h, scale := 2) {
         pd := Buffer(16, 0)
         ComCall(7, bbuf, "Int", 0, "Ptr", pd)                                       ; GetPlaneDescription(0)
         stride := NumGet(pd, 12, "Int"), start := NumGet(pd, 0, "Int")
-        loop H
-            DllCall("RtlMoveMemory", "Ptr", dst + start + (A_Index - 1) * stride, "Ptr", bits + (A_Index - 1) * W * 4, "UPtr", W * 4)
+        loop BH
+            DllCall("RtlMoveMemory", "Ptr", dst + start + (A_Index - 1) * stride, "Ptr", bits + (A_Index - 1) * BW * 4, "UPtr", BW * 4)
         acc := "", mb := ""
         ObjRelease(mref), mref := 0
         WinRtClose(bbuf), ObjRelease(bbuf), bbuf := 0
@@ -128,4 +146,43 @@ HStr(h) {
 WinRtClose(p) {
     c := ComObjQuery(p, "{30D5A829-7FA4-4026-83BB-D75BAE4EA99E}")                 ; IClosable
     ComCall(6, c)
+}
+
+; keeps green text only, in place: out = 0.8 + 0.5 R - G + 0.5 B (each channel) -> green text dark, the rest light
+OcrGreen(mdc, bits, W, H) {
+    static m := 0, lastK := ""
+    k := IsSet(OcrGreenK) ? OcrGreenK : [0.5, 1, 0.8]               ; [weight of red and blue, of green, offset]
+    if (!m || lastK != k[1] "|" k[2] "|" k[3]) {
+        lastK := k[1] "|" k[2] "|" k[3]
+        m := Buffer(100, 0)
+        a := k[1], g := k[2], o := k[3]
+        vals := [a, a, a, 0, 0
+            , -g, -g, -g, 0, 0
+            , a, a, a, 0, 0
+            , 0, 0, 0, 1, 0
+            , o, o, o, 0, 1]
+        for i, v in vals
+            NumPut("Float", v, m, (i - 1) * 4)
+    }
+    copy := Buffer(W * H * 4)
+    DllCall("RtlMoveMemory", "Ptr", copy, "Ptr", bits, "UPtr", W * H * 4)
+    DllCall("gdiplus\GdipCreateBitmapFromScan0", "Int", W, "Int", H, "Int", W * 4, "Int", 0x22009, "Ptr", copy, "Ptr*", &src := 0)  ; 32bpp RGB
+    DllCall("gdiplus\GdipCreateImageAttributes", "Ptr*", &ia := 0)
+    DllCall("gdiplus\GdipSetImageAttributesColorMatrix", "Ptr", ia, "Int", 0, "Int", 1, "Ptr", m, "Ptr", 0, "Int", 0)
+    DllCall("gdiplus\GdipCreateFromHDC", "Ptr", mdc, "Ptr*", &gr := 0)
+    DllCall("gdiplus\GdipDrawImageRectRectI", "Ptr", gr, "Ptr", src, "Int", 0, "Int", 0, "Int", W, "Int", H
+        , "Int", 0, "Int", 0, "Int", W, "Int", H, "Int", 2, "Ptr", ia, "Ptr", 0, "Ptr", 0)
+    DllCall("gdiplus\GdipDeleteGraphics", "Ptr", gr)
+    DllCall("gdiplus\GdipDisposeImageAttributes", "Ptr", ia)
+    DllCall("gdiplus\GdipDisposeImage", "Ptr", src)
+}
+
+OcrSave(bits, W, H, file) {
+    if !GdipOn()
+        return
+    DllCall("gdiplus\GdipCreateBitmapFromScan0", "Int", W, "Int", H, "Int", W * 4, "Int", 0x22009, "Ptr", bits, "Ptr*", &b := 0)
+    clsid := Buffer(16)
+    DllCall("ole32\CLSIDFromString", "WStr", "{557CF406-1A04-11D3-9A73-0000F81EF32E}", "Ptr", clsid)   ; PNG encoder
+    DllCall("gdiplus\GdipSaveImageToFile", "Ptr", b, "WStr", file, "Ptr", clsid, "Ptr", 0)
+    DllCall("gdiplus\GdipDisposeImage", "Ptr", b)
 }

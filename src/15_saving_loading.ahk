@@ -19,7 +19,7 @@ PressOf(m) {
 PressShort(p) => p = "tap" ? _T("tap") : (p = "double" ? "2×" : (p = "hold" ? _T("hold") : ""))     ; in the list
 
 Load() {
-    global MasterOn, DarkOn, MasterKey, Profiles, CurProfile, AutoUpd, SeenVer, HoldMs, DblMs, LibId, LibAuthor, LibGame, OverlayPos, ConqOn, ConqApp, ConqPos
+    global MasterOn, DarkOn, MasterKey, Profiles, CurProfile, AutoUpd, SeenVer, HoldMs, DblMs, LibId, LibAuthor, LibGame, OverlayPos, ConqOn, ConqApp, ConqPos, ConqLog
     if (!FileExist(IniFile) && FileExist(IniFile ".bak"))
         try FileCopy(IniFile ".bak", IniFile)       ; saving was interrupted: take the last good copy
     if !FileExist(IniFile) {
@@ -37,6 +37,7 @@ Load() {
     ConqOn := Get("main", "conquest", "0") = "1"
     ConqApp := Get("main", "conqapp", "TClient.exe")
     ConqPos := Get("main", "conqpos", "tl")
+    ConqLog := Get("main", "conqlog", "0") = "1"
     if !(ConqPos ~= "^(tl|tc|tr|bl|br)$")
         ConqPos := "tl"
     SeenVer := Get("main", "seenver", "")
@@ -109,7 +110,7 @@ Save() {
     t .= "dark=" (DarkOn ? 1 : 0) "`r`n"
     t .= "autoupdate=" (AutoUpd ? 1 : 0) "`r`n"
     t .= "overlay=" OverlayPos "`r`n"
-    t .= "conquest=" (ConqOn ? 1 : 0) "`r`nconqapp=" ConqApp "`r`nconqpos=" ConqPos "`r`n"
+    t .= "conquest=" (ConqOn ? 1 : 0) "`r`nconqapp=" ConqApp "`r`nconqpos=" ConqPos "`r`nconqlog=" (ConqLog ? 1 : 0) "`r`n"
     t .= "seenver=" SeenVer "`r`n"
     t .= "masterkey=" MasterKey "`r`n"
     t .= "holdms=" HoldMs "`r`n"

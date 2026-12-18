@@ -64,18 +64,21 @@ ConqTarget() {
     return 0
 }
 
-; ---- state of the areas: ConqUntil[i] = second of the day it opens again (0 = open), ConqLock[i] = locked
+; ---- state of the areas: ConqUntil[i] = second of the day it opens again (0 = open), ConqLock[i] = locked,
+; ConqOwner[i] = "V" (Valorian) / "D" (Derion) / "" (not known yet this evening)
 ConqReset() {
-    global ConqUntil, ConqLock, ConqSeen, ConqGone
-    ConqUntil := [], ConqLock := [], ConqSeen := [], ConqGone := []
+    global ConqUntil, ConqLock, ConqOwner, ConqCount, ConqCrc
+    ConqUntil := [], ConqLock := [], ConqOwner := [], ConqCount := [], ConqCrc := -1
     for a in ConqAreas
-        ConqUntil.Push(0), ConqLock.Push(false), ConqSeen.Push(false), ConqGone.Push(99)
+        ConqUntil.Push(0), ConqLock.Push(false), ConqOwner.Push(""), ConqCount.Push(0)
 }
 
-; one area was conquered at second `t`
-ConqTaken(i, t) {
+; one area was conquered at second `t` (by the country `owner`)
+ConqTaken(i, t, owner) {
+    if (owner != "")
+        ConqOwner[i] := owner
     if (ConqLock[i] || ConqUntil[i] > t)
-        return                                        ; already running / locked: the same message again
+        return                                        ; already running / locked
     if (t >= ConqLockAt * 60)
         ConqLock[i] := true
     else
@@ -86,70 +89,107 @@ ConqTaken(i, t) {
 ConqKey(now) {
     k := now < ConqStart * 60 ? "pre" (ConqStart * 60 - now) : ""
     for i, a in ConqAreas
-        k .= "|" (ConqLock[i] ? "L" : ConqUntil[i] > now ? ConqUntil[i] - now : "o")
+        k .= "|" ConqOwner[i] (ConqLock[i] ? "L" : ConqUntil[i] > now ? ConqUntil[i] - now : "o")
     return k
 }
 
-; ---- reading the screen: a line with an area name and a conquest word, seen anew, starts its timer.
-; A message can stay on the screen for a while (chat): an area fires only after its line was gone for 3 scans.
+; ---- reading the screen. The game writes (green, in the message box at the bottom left):
+;   [4Story] (Administrator) The guard from area <Lost Fort> was beaten by the guild <MONSTRILLO>.
+;   The conquered areas now belong to Valorian.
+; The box is read only when its picture changed; an area fires when there are more of its messages than before
+; (an old message staying in the box does nothing, a new one below it counts).
 ConqScan(rc, now) {
-    lines := OcrLines(rc.x, rc.y, rc.w, rc.h, rc.w <= 1100 ? 1.5 : 1)
-    hit := Map()
-    for ln in lines {
-        n := ConqNorm(ln)
-        word := false
-        for w in ConqWords
-            if InStr(n, w) {
-                word := true
-                break
-            }
-        if !word
-            continue
-        for i, a in ConqAreas
-            if ConqHas(n, ConqNorm(a))
-                hit[i] := true
+    global ConqCrc
+    x := rc.x, y := rc.y + Round(rc.h * 0.45), w := Round(rc.w * 0.30), h := Round(rc.h * 0.40)
+    lines := OcrLines(x, y, w, h, 3, true, ConqCrc, &crc)
+    if !IsObject(lines)
+        return                                        ; the same picture as last time
+    ConqCrc := crc
+    cnt := Map(), own := Map()
+    for msg in ConqParse(lines) {
+        cnt[msg.area] := cnt.Get(msg.area, 0) + 1
+        if (msg.owner != "")
+            own[msg.area] := msg.owner
     }
     for i, a in ConqAreas {
-        if hit.Has(i) {
-            if (ConqGone[i] >= 3)
-                ConqTaken(i, now)
-            ConqGone[i] := 0
-        } else
-            ConqGone[i] := Min(ConqGone[i] + 1, 99)
+        c := cnt.Get(i, 0)
+        if (c > ConqCount[i])
+            ConqTaken(i, now, own.Get(i, ""))
+        else if own.Has(i)
+            ConqOwner[i] := own[i]
+        ConqCount[i] := c
     }
+    if ConqLog                                        ; tray menu "Log what is read": for tuning
+        try FileAppend(FormatTime(, "HH:mm:ss") "`n" ConqJoin(lines, "`n") "`n----`n", ConfigDir "\conquest.log", "UTF-8")
 }
 
-; lower case letters and spaces only (OCR mixes up quotes, dots and brackets)
-ConqNorm(s) => Trim(RegExReplace(RegExReplace(StrLower(s), "[^a-z ]", ""), " +", " "))
+; OCR lines -> conquest messages [{area: index, owner: "V" / "D" / ""}]
+ConqParse(lines) {
+    txt := ConqNorm(ConqJoin(lines, " "))
+    out := [], from := 1
+    ; every message ends with "belong to <country>" (OCR: belong / betong / helong ...)
+    while (p := RegExMatch(txt, "[bhl][ec][lti][ou]n[gq]\s+(?:t[oa]\s+)?([a-z]*)", &m, from)) {
+        chunk := SubStr(txt, from, p - from)
+        from := p + m.Len
+        ; the name sits between "area" and "was beaten by the guild" (any of these words may be misread)
+        i := RegExMatch(chunk, "(?:area|rea|arca|aea)\s+(.*?)\s+(?:was|wa|beaten|bea|by|the|guild|guitd)\b", &a) ? ConqBest(a[1]) : 0
+        if !i
+            i := ConqBest(chunk)                      ; else anywhere in the message
+        if i
+            out.Push({area: i, owner: SubStr(m[1], 1, 1) = "v" ? "V" : SubStr(m[1], 1, 1) = "d" ? "D" : ""})
+    }
+    return out
+}
 
-; does `line` contain `name`, allowing a few OCR mistakes (about 1 per 6 letters)?
-ConqHas(line, name) {
-    if InStr(line, name)
-        return true
-    m := StrLen(name), n := StrLen(line)
-    if (n < m - 2)
-        return false
-    k := Max(1, m // 6)
-    ; approximate substring match: edit distance of `name` against the best place in `line`
+ConqJoin(arr, sep) {
+    s := ""
+    for v in arr
+        s .= (A_Index > 1 ? sep : "") v
+    return s
+}
+
+; lower case, digits OCR mixes up with letters turned back into letters, anything else -> one space
+ConqNorm(s) {
+    s := StrLower(s)
+    for d, c in Map("0", "o", "1", "l", "3", "a", "5", "s", "6", "b", "7", "t", "8", "a", "9", "g")
+        s := StrReplace(s, d, c)
+    return Trim(RegExReplace(RegExReplace(s, "[^a-z]+", " "), " +", " "))
+}
+
+; the area whose name fits `s` best (a few OCR mistakes allowed: at most about 1 in 3 letters), else 0
+ConqBest(s) {
+    best := 0, bestScore := 0.34
+    for i, a in ConqAreas {
+        name := ConqNorm(a)
+        sc := ConqDist(name, s) / StrLen(name)
+        if (sc < bestScore)
+            best := i, bestScore := sc
+    }
+    return best
+}
+
+; edit distance of `name` against the best fitting part of `s`
+ConqDist(name, s) {
+    if InStr(s, name)
+        return 0
+    m := StrLen(name), n := StrLen(s)
+    if !n
+        return m
     prev := []
     loop n + 1
         prev.Push(0)
     loop m {
         i := A_Index, c := SubStr(name, i, 1)
         cur := [i]
-        loop n {
-            j := A_Index
-            cost := (SubStr(line, j, 1) = c) ? 0 : 1
-            cur.Push(Min(prev[j] + cost, prev[j + 1] + 1, cur[j] + 1))
-        }
+        loop n
+            cur.Push(Min(prev[A_Index] + (SubStr(s, A_Index, 1) = c ? 0 : 1), prev[A_Index + 1] + 1, cur[A_Index] + 1))
         prev := cur
     }
-    best := 99
+    best := m
     for v in prev
         best := Min(best, v)
-    return best <= k
+    return best
 }
-
 ; ---- drawing
 ConqPaint(s, now) {
     global ConqState
@@ -190,7 +230,9 @@ ConqPaint(s, now) {
             st := "-", col := 0xFF6E7380, nameCol := 0xFFA9ADB8
         else
             st := _T("Open"), col := 0xFF3FE07F, nameCol := 0xFFECECEF
-        ConqText(gr, a, font, fmtL, pad, y, w - 2 * pad - Round(60 * s), rowH, nameCol)
+        ConqText(gr, a, font, fmtL, pad, y, w - 2 * pad - Round(78 * s), rowH, nameCol)
+        if (ConqOwner[i] != "")                       ; who holds it: V = Valorian (blue), D = Derion (gold)
+            ConqText(gr, ConqOwner[i], font, fmtR, pad, y, w - 2 * pad - Round(56 * s), rowH, ConqOwner[i] = "V" ? 0xFF6FB4FF : 0xFFF2C94C)
         ConqText(gr, st, font, fmtR, pad, y, w - 2 * pad, rowH, col)
     }
     DllCall("gdiplus\GdipDeleteGraphics", "Ptr", gr)
@@ -217,6 +259,7 @@ ConqMenu() {
     sub := Menu()
     sub.Add(_T("Show"), ConqToggle)
     sub.Add(_T("Game: {1}", ConqApp), ConqPickApp)
+    sub.Add(_T("Log what is read (for support)"), ConqToggleLog)
     sub.Add()
     for p in OverlayPlaces()
         if (p[1] != "off")
@@ -228,6 +271,7 @@ ConqMenu() {
 
 ConqChecks(sub) {
     ConqOn ? sub.Check(_T("Show")) : sub.Uncheck(_T("Show"))
+    ConqLog ? sub.Check(_T("Log what is read (for support)")) : sub.Uncheck(_T("Log what is read (for support)"))
     for p in OverlayPlaces()
         if (p[1] != "off")
             (p[1] = ConqPos) ? sub.Check(p[2]) : sub.Uncheck(p[2])
@@ -239,6 +283,14 @@ ConqToggle(*) {
     ConqChecks(ConqMenuObj)
     Save()
     ConqTick()
+}
+
+; writes every new OCR reading of the message box to config\conquest.log (to tune the recognition)
+ConqToggleLog(*) {
+    global ConqLog
+    ConqLog := !ConqLog
+    ConqChecks(ConqMenuObj)
+    Save()
 }
 
 ConqSetPos(pos, *) {

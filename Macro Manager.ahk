@@ -99,7 +99,7 @@ DiscordInvite := "NJUn6AmBSH"    ; ComboCrown community server (help banner: sup
 SwOffFile := AssetsDir "\switch_off.png"
 SwOnFile := AssetsDir "\switch_on.png"
 AssetVersion := "b12"    ; bump when the embedded logo/icon change
-AppVersion := "1.24.2"     ; bump on every release (must match version.json in the GitHub repo)
+AppVersion := "1.24.3"     ; bump on every release (must match version.json in the GitHub repo)
 UpdAvail := false       ; a newer version exists (icon in the banner turns green)
 UpdInfo := Map()
 UpdRepo := "vavr0s/macro-manager"
@@ -109,9 +109,9 @@ UpdEtag := ""            ; GitHub API answers "not modified" for free when nothi
 UpdBody := ""
 ; release notes of THIS version, shown in Help (English + translations below; written by tools/set_notes.py from
 ; tools/notes.json). No double quotes here.
-ReleaseNotes := "BETA build - for testing.`n- Conquest overlay for the 4Story territory war (21:00 - 21:30): a panel over the game lists all occupied areas - Open, the time until an area can be taken again (10 minutes after it was conquered), or Locked (conquered at 21:20 or later). The app reads the conquest messages on the screen by itself. Turn it on, pick the game and the corner in the tray menu (right-click the icon > Conquest overlay). Test version - please send feedback.`n- In-game overlay of the All macros switch (from 1.24.1)."
+ReleaseNotes := "BETA build - for testing.`n- Conquest overlay reads the real 4Story message (bottom left, green: The guard from area <...> was beaten by the guild <...>. The conquered areas now belong to ...) and shows who holds each area: V = Valorian, D = Derion.`n- Faster and more reliable reading: only the message box is read, only the green text, and only when it changed.`n- Conquest overlay menu: Log what is read (for support) saves the read text to config\conquest.log - send it when something is missed."
 ; the same notes in the other languages (keep this on one line - tools/set_notes.py rewrites it)
-ReleaseNotesL := Map("cs", "BETA verze – k testování.`n- Overlay dobývání pro válku o území ve 4Story (21:00 - 21:30): panel nad hrou ukazuje všechna území - Volné, čas, za jak dlouho půjde území znovu dobýt (10 minut po dobytí), nebo Zamčeno (dobyto ve 21:20 nebo později). Hlášky o dobytí čte aplikace z obrazovky sama. Zapneš ho, vybereš hru a roh v nabídce ikony v oznamovací oblasti (pravé tlačítko > Overlay dobývání). Zkušební verze - pošli prosím zpětnou vazbu.`n- Overlay přepínače Všechna makra ve hře (od 1.24.1).", "pl", "Wersja BETA – do testów.`n- Nakładka podbojów na wojnę o terytoria w 4Story (21:00 - 21:30): panel nad grą pokazuje wszystkie obszary - Wolne, czas do ponownego podboju (10 minut po podbiciu) albo Zablokowane (podbite o 21:20 lub później). Aplikacja sama odczytuje komunikaty o podboju z ekranu. Włącz ją, wybierz grę i róg w menu ikony w zasobniku (prawy przycisk > Nakładka podbojów). Wersja testowa - prosimy o opinie.`n- Nakładka przełącznika Wszystkie makra w grze (od 1.24.1).", "de", "BETA-Version – zum Testen.`n- Eroberungs-Overlay für den Gebietskrieg in 4Story (21:00 - 21:30): ein Feld über dem Spiel listet alle Gebiete - Offen, die Zeit bis zur nächsten Eroberung (10 Minuten danach) oder Gesperrt (ab 21:20 erobert). Die App liest die Eroberungsmeldungen selbst vom Bildschirm. Einschalten, Spiel und Ecke wählen im Tray-Menü (Rechtsklick auf das Symbol > Eroberungs-Overlay). Testversion - bitte Feedback geben.`n- In-Game-Overlay des Schalters Alle Makros (seit 1.24.1).")
+ReleaseNotesL := Map("cs", "BETA verze – k testování.`n- Overlay dobývání čte skutečnou hlášku 4Story (vlevo dole, zeleně: The guard from area <...> was beaten by the guild <...>. The conquered areas now belong to ...) a ukazuje, kdo území drží: V = Valorian, D = Derion.`n- Rychlejší a spolehlivější čtení: čte se jen okno se zprávami, jen zelený text a jen když se změnilo.`n- Nabídka Overlay dobývání: Zapisovat přečtený text (pro podporu) ukládá přečtený text do config\conquest.log - pošli ho, když se něco nezachytí.", "pl", "Wersja BETA – do testów.`n- Nakładka podbojów czyta prawdziwy komunikat 4Story (na dole po lewej, zielony: The guard from area <...> was beaten by the guild <...>. The conquered areas now belong to ...) i pokazuje, kto trzyma obszar: V = Valorian, D = Derion.`n- Szybszy i pewniejszy odczyt: czytane jest tylko okno komunikatów, tylko zielony tekst i tylko po zmianie.`n- Menu Nakładka podbojów: Zapisuj odczytany tekst (dla wsparcia) zapisuje tekst do config\conquest.log - wyślij go, gdy coś zostanie pominięte.", "de", "BETA-Version – zum Testen.`n- Das Eroberungs-Overlay liest die echte 4Story-Meldung (unten links, grün: The guard from area <...> was beaten by the guild <...>. The conquered areas now belong to ...) und zeigt, wer ein Gebiet hält: V = Valorian, D = Derion.`n- Schneller und zuverlässiger: gelesen wird nur das Meldungsfenster, nur grüner Text und nur nach einer Änderung.`n- Menü Eroberungs-Overlay: Gelesenen Text protokollieren (für den Support) speichert den Text in config\conquest.log - schick ihn, wenn etwas fehlt.")
 SeenVer := AppVersion   ; last version whose release notes the user has opened (! shown while different)
 AutoUpd := true         ; check for updates when the app starts
 Macros := []
@@ -119,14 +119,13 @@ MasterOn := true
 OverlayPos := "tc"     ; in-game overlay of the All macros switch: off / tl / tc / tr / bl / br (macros.ini [main] overlay)
 OvGui := 0, OvState := 0, OvMenu := 0
 ; conquest overlay (31_conquest.ahk): macros.ini [main] conquest / conqapp / conqpos
-ConqOn := false, ConqApp := "TClient.exe", ConqPos := "tl"
+ConqOn := false, ConqApp := "TClient.exe", ConqPos := "tl", ConqLog := false
 ConqGui := 0, ConqState := 0, ConqMenuObj := 0
 ConqAreas := ["Mosud Spy Camp", "Teiyon Kaos Abbey", "Land of Fire", "Wanderer's Encampment", "Fort of the Admirer"
     , "Spirit Sanctuary", "Lost Fort", "Village of Lumberjacks", "Small Village", "Jungle Fort", "Hunters' Encampment", "Jullulia"]
 ConqStart := 21 * 60, ConqEnd := 21 * 60 + 30, ConqLockAt := 21 * 60 + 20   ; minutes of the day
 ConqCooldown := 600                    ; seconds after a conquest until the area opens again
 ConqShowBefore := 5                    ; the overlay appears this many minutes before the war (countdown to 21:00)
-ConqWords := ["occup", "conquer", "captur", "seiz", "taken", "took"]      ; a conquest line has one of these
 Registered := []
 Populating := false
 HoverHwnd := 0
@@ -1842,7 +1841,7 @@ PressOf(m) {
 PressShort(p) => p = "tap" ? _T("tap") : (p = "double" ? "2×" : (p = "hold" ? _T("hold") : ""))     ; in the list
 
 Load() {
-    global MasterOn, DarkOn, MasterKey, Profiles, CurProfile, AutoUpd, SeenVer, HoldMs, DblMs, LibId, LibAuthor, LibGame, OverlayPos, ConqOn, ConqApp, ConqPos
+    global MasterOn, DarkOn, MasterKey, Profiles, CurProfile, AutoUpd, SeenVer, HoldMs, DblMs, LibId, LibAuthor, LibGame, OverlayPos, ConqOn, ConqApp, ConqPos, ConqLog
     if (!FileExist(IniFile) && FileExist(IniFile ".bak"))
         try FileCopy(IniFile ".bak", IniFile)       ; saving was interrupted: take the last good copy
     if !FileExist(IniFile) {
@@ -1860,6 +1859,7 @@ Load() {
     ConqOn := Get("main", "conquest", "0") = "1"
     ConqApp := Get("main", "conqapp", "TClient.exe")
     ConqPos := Get("main", "conqpos", "tl")
+    ConqLog := Get("main", "conqlog", "0") = "1"
     if !(ConqPos ~= "^(tl|tc|tr|bl|br)$")
         ConqPos := "tl"
     SeenVer := Get("main", "seenver", "")
@@ -1932,7 +1932,7 @@ Save() {
     t .= "dark=" (DarkOn ? 1 : 0) "`r`n"
     t .= "autoupdate=" (AutoUpd ? 1 : 0) "`r`n"
     t .= "overlay=" OverlayPos "`r`n"
-    t .= "conquest=" (ConqOn ? 1 : 0) "`r`nconqapp=" ConqApp "`r`nconqpos=" ConqPos "`r`n"
+    t .= "conquest=" (ConqOn ? 1 : 0) "`r`nconqapp=" ConqApp "`r`nconqpos=" ConqPos "`r`nconqlog=" (ConqLog ? 1 : 0) "`r`n"
     t .= "seenver=" SeenVer "`r`n"
     t .= "masterkey=" MasterKey "`r`n"
     t .= "holdms=" HoldMs "`r`n"
@@ -6401,7 +6401,17 @@ OverlaySet(pos, *) {
 ; screenshot; the game is not touched), enlarged (small game fonts read better) and handed to the engine.
 ; OcrLines(x, y, w, h) -> array of text lines (screen coordinates), [] when nothing / OCR not available.
 
-OcrLines(x, y, w, h, scale := 2) {
+; lastCrc / &crc: checksum of the picture - when it equals lastCrc, OCR is skipped and -1 returned
+OcrLines(x, y, w, h, scale := 2, green := false, lastCrc := -1, &crc := 0) {
+    sdc := DllCall("GetDC", "Ptr", 0, "Ptr")
+    lines := OcrFromDC(sdc, x, y, w, h, scale, green, lastCrc, &crc)
+    DllCall("ReleaseDC", "Ptr", 0, "Ptr", sdc)
+    return lines
+}
+
+; the same from any device context (a screen copy, or a picture in tests). green = keep only green text
+; (4Story system messages): a colour matrix turns green into black and everything else into white before OCR
+OcrFromDC(sdc, x, y, w, h, scale := 2, green := false, lastCrc := -1, &crc := 0) {
     static eng := 0, sbF := 0, failed := false
     if (failed || w < 8 || h < 8)
         return []
@@ -6414,22 +6424,30 @@ OcrLines(x, y, w, h, scale := 2) {
             return []
         }
     }
-    W := Round(w * scale), H := Round(h * scale)
-    ; screen -> 32-bit top-down DIB, enlarged
-    sdc := DllCall("GetDC", "Ptr", 0, "Ptr")
+    BW := Round(w * scale), BH := Round(h * scale)
+    ; source -> 32-bit top-down DIB, enlarged
     mdc := DllCall("CreateCompatibleDC", "Ptr", sdc, "Ptr")
     bi := Buffer(40, 0)
-    NumPut("UInt", 40, "Int", W, "Int", -H, "UShort", 1, "UShort", 32, bi)
+    NumPut("UInt", 40, "Int", BW, "Int", -BH, "UShort", 1, "UShort", 32, bi)
     hbm := DllCall("CreateDIBSection", "Ptr", mdc, "Ptr", bi, "UInt", 0, "Ptr*", &bits := 0, "Ptr", 0, "UInt", 0, "Ptr")
     obm := DllCall("SelectObject", "Ptr", mdc, "Ptr", hbm, "Ptr")
     DllCall("SetStretchBltMode", "Ptr", mdc, "Int", 4)                          ; HALFTONE: smooth enlargement
-    DllCall("StretchBlt", "Ptr", mdc, "Int", 0, "Int", 0, "Int", W, "Int", H, "Ptr", sdc, "Int", x, "Int", y, "Int", w, "Int", h, "UInt", 0x00CC0020)
-    DllCall("ReleaseDC", "Ptr", 0, "Ptr", sdc)
+    DllCall("StretchBlt", "Ptr", mdc, "Int", 0, "Int", 0, "Int", BW, "Int", BH, "Ptr", sdc, "Int", x, "Int", y, "Int", w, "Int", h, "UInt", 0x00CC0020)
+    if (green && GdipOn())
+        OcrGreen(mdc, bits, BW, BH)
+    if (IsSet(OcrDump) && OcrDump != "")                                       ; debugging: the picture OCR gets
+        OcrSave(bits, BW, BH, OcrDump)
+    crc := DllCall("ntdll\RtlComputeCrc32", "UInt", 0, "Ptr", bits, "UInt", BW * BH * 4, "UInt")
+    if (crc = lastCrc) {
+        DllCall("SelectObject", "Ptr", mdc, "Ptr", obm, "Ptr")
+        DllCall("DeleteObject", "Ptr", hbm), DllCall("DeleteDC", "Ptr", mdc)
+        return -1
+    }
     lines := []
     sbmp := 0, bbuf := 0, mref := 0, op := 0, res := 0
     try {
         ; SoftwareBitmap (Bgra8 = 87) and its pixel memory
-        ComCall(7, sbF, "Int", 87, "Int", W, "Int", H, "Int", 2, "Ptr*", &sbmp := 0)   ; CreateWithAlpha(.., Ignore): a screen copy has no alpha
+        ComCall(7, sbF, "Int", 87, "Int", BW, "Int", BH, "Int", 2, "Ptr*", &sbmp := 0)   ; CreateWithAlpha(.., Ignore): a screen copy has no alpha
         ComCall(15, sbmp, "Int", 2, "Ptr*", &bbuf := 0)                            ; LockBuffer(Write) -> IBitmapBuffer
         mb := ComObjQuery(bbuf, "{FBC4DD2A-245B-11E4-AF98-689423260CF8}")           ; IMemoryBuffer
         ComCall(6, mb, "Ptr*", &mref := 0)                                         ; CreateReference
@@ -6438,8 +6456,8 @@ OcrLines(x, y, w, h, scale := 2) {
         pd := Buffer(16, 0)
         ComCall(7, bbuf, "Int", 0, "Ptr", pd)                                       ; GetPlaneDescription(0)
         stride := NumGet(pd, 12, "Int"), start := NumGet(pd, 0, "Int")
-        loop H
-            DllCall("RtlMoveMemory", "Ptr", dst + start + (A_Index - 1) * stride, "Ptr", bits + (A_Index - 1) * W * 4, "UPtr", W * 4)
+        loop BH
+            DllCall("RtlMoveMemory", "Ptr", dst + start + (A_Index - 1) * stride, "Ptr", bits + (A_Index - 1) * BW * 4, "UPtr", BW * 4)
         acc := "", mb := ""
         ObjRelease(mref), mref := 0
         WinRtClose(bbuf), ObjRelease(bbuf), bbuf := 0
@@ -6527,6 +6545,45 @@ WinRtClose(p) {
     ComCall(6, c)
 }
 
+; keeps green text only, in place: out = 0.8 + 0.5 R - G + 0.5 B (each channel) -> green text dark, the rest light
+OcrGreen(mdc, bits, W, H) {
+    static m := 0, lastK := ""
+    k := IsSet(OcrGreenK) ? OcrGreenK : [0.5, 1, 0.8]               ; [weight of red and blue, of green, offset]
+    if (!m || lastK != k[1] "|" k[2] "|" k[3]) {
+        lastK := k[1] "|" k[2] "|" k[3]
+        m := Buffer(100, 0)
+        a := k[1], g := k[2], o := k[3]
+        vals := [a, a, a, 0, 0
+            , -g, -g, -g, 0, 0
+            , a, a, a, 0, 0
+            , 0, 0, 0, 1, 0
+            , o, o, o, 0, 1]
+        for i, v in vals
+            NumPut("Float", v, m, (i - 1) * 4)
+    }
+    copy := Buffer(W * H * 4)
+    DllCall("RtlMoveMemory", "Ptr", copy, "Ptr", bits, "UPtr", W * H * 4)
+    DllCall("gdiplus\GdipCreateBitmapFromScan0", "Int", W, "Int", H, "Int", W * 4, "Int", 0x22009, "Ptr", copy, "Ptr*", &src := 0)  ; 32bpp RGB
+    DllCall("gdiplus\GdipCreateImageAttributes", "Ptr*", &ia := 0)
+    DllCall("gdiplus\GdipSetImageAttributesColorMatrix", "Ptr", ia, "Int", 0, "Int", 1, "Ptr", m, "Ptr", 0, "Int", 0)
+    DllCall("gdiplus\GdipCreateFromHDC", "Ptr", mdc, "Ptr*", &gr := 0)
+    DllCall("gdiplus\GdipDrawImageRectRectI", "Ptr", gr, "Ptr", src, "Int", 0, "Int", 0, "Int", W, "Int", H
+        , "Int", 0, "Int", 0, "Int", W, "Int", H, "Int", 2, "Ptr", ia, "Ptr", 0, "Ptr", 0)
+    DllCall("gdiplus\GdipDeleteGraphics", "Ptr", gr)
+    DllCall("gdiplus\GdipDisposeImageAttributes", "Ptr", ia)
+    DllCall("gdiplus\GdipDisposeImage", "Ptr", src)
+}
+
+OcrSave(bits, W, H, file) {
+    if !GdipOn()
+        return
+    DllCall("gdiplus\GdipCreateBitmapFromScan0", "Int", W, "Int", H, "Int", W * 4, "Int", 0x22009, "Ptr", bits, "Ptr*", &b := 0)
+    clsid := Buffer(16)
+    DllCall("ole32\CLSIDFromString", "WStr", "{557CF406-1A04-11D3-9A73-0000F81EF32E}", "Ptr", clsid)   ; PNG encoder
+    DllCall("gdiplus\GdipSaveImageToFile", "Ptr", b, "WStr", file, "Ptr", clsid, "Ptr", 0)
+    DllCall("gdiplus\GdipDisposeImage", "Ptr", b)
+}
+
 ; ============ conquest overlay: timers of the occupied areas (4Story territory war) ============
 ; The war runs every day 21:00-21:30 (PC time = server time). When an area is conquered, the game says so on the
 ; screen (in English); the app reads that with OCR (OcrLines) and starts a 10 minute timer - the area can't be
@@ -6593,18 +6650,21 @@ ConqTarget() {
     return 0
 }
 
-; ---- state of the areas: ConqUntil[i] = second of the day it opens again (0 = open), ConqLock[i] = locked
+; ---- state of the areas: ConqUntil[i] = second of the day it opens again (0 = open), ConqLock[i] = locked,
+; ConqOwner[i] = "V" (Valorian) / "D" (Derion) / "" (not known yet this evening)
 ConqReset() {
-    global ConqUntil, ConqLock, ConqSeen, ConqGone
-    ConqUntil := [], ConqLock := [], ConqSeen := [], ConqGone := []
+    global ConqUntil, ConqLock, ConqOwner, ConqCount, ConqCrc
+    ConqUntil := [], ConqLock := [], ConqOwner := [], ConqCount := [], ConqCrc := -1
     for a in ConqAreas
-        ConqUntil.Push(0), ConqLock.Push(false), ConqSeen.Push(false), ConqGone.Push(99)
+        ConqUntil.Push(0), ConqLock.Push(false), ConqOwner.Push(""), ConqCount.Push(0)
 }
 
-; one area was conquered at second `t`
-ConqTaken(i, t) {
+; one area was conquered at second `t` (by the country `owner`)
+ConqTaken(i, t, owner) {
+    if (owner != "")
+        ConqOwner[i] := owner
     if (ConqLock[i] || ConqUntil[i] > t)
-        return                                        ; already running / locked: the same message again
+        return                                        ; already running / locked
     if (t >= ConqLockAt * 60)
         ConqLock[i] := true
     else
@@ -6615,70 +6675,107 @@ ConqTaken(i, t) {
 ConqKey(now) {
     k := now < ConqStart * 60 ? "pre" (ConqStart * 60 - now) : ""
     for i, a in ConqAreas
-        k .= "|" (ConqLock[i] ? "L" : ConqUntil[i] > now ? ConqUntil[i] - now : "o")
+        k .= "|" ConqOwner[i] (ConqLock[i] ? "L" : ConqUntil[i] > now ? ConqUntil[i] - now : "o")
     return k
 }
 
-; ---- reading the screen: a line with an area name and a conquest word, seen anew, starts its timer.
-; A message can stay on the screen for a while (chat): an area fires only after its line was gone for 3 scans.
+; ---- reading the screen. The game writes (green, in the message box at the bottom left):
+;   [4Story] (Administrator) The guard from area <Lost Fort> was beaten by the guild <MONSTRILLO>.
+;   The conquered areas now belong to Valorian.
+; The box is read only when its picture changed; an area fires when there are more of its messages than before
+; (an old message staying in the box does nothing, a new one below it counts).
 ConqScan(rc, now) {
-    lines := OcrLines(rc.x, rc.y, rc.w, rc.h, rc.w <= 1100 ? 1.5 : 1)
-    hit := Map()
-    for ln in lines {
-        n := ConqNorm(ln)
-        word := false
-        for w in ConqWords
-            if InStr(n, w) {
-                word := true
-                break
-            }
-        if !word
-            continue
-        for i, a in ConqAreas
-            if ConqHas(n, ConqNorm(a))
-                hit[i] := true
+    global ConqCrc
+    x := rc.x, y := rc.y + Round(rc.h * 0.45), w := Round(rc.w * 0.30), h := Round(rc.h * 0.40)
+    lines := OcrLines(x, y, w, h, 3, true, ConqCrc, &crc)
+    if !IsObject(lines)
+        return                                        ; the same picture as last time
+    ConqCrc := crc
+    cnt := Map(), own := Map()
+    for msg in ConqParse(lines) {
+        cnt[msg.area] := cnt.Get(msg.area, 0) + 1
+        if (msg.owner != "")
+            own[msg.area] := msg.owner
     }
     for i, a in ConqAreas {
-        if hit.Has(i) {
-            if (ConqGone[i] >= 3)
-                ConqTaken(i, now)
-            ConqGone[i] := 0
-        } else
-            ConqGone[i] := Min(ConqGone[i] + 1, 99)
+        c := cnt.Get(i, 0)
+        if (c > ConqCount[i])
+            ConqTaken(i, now, own.Get(i, ""))
+        else if own.Has(i)
+            ConqOwner[i] := own[i]
+        ConqCount[i] := c
     }
+    if ConqLog                                        ; tray menu "Log what is read": for tuning
+        try FileAppend(FormatTime(, "HH:mm:ss") "`n" ConqJoin(lines, "`n") "`n----`n", ConfigDir "\conquest.log", "UTF-8")
 }
 
-; lower case letters and spaces only (OCR mixes up quotes, dots and brackets)
-ConqNorm(s) => Trim(RegExReplace(RegExReplace(StrLower(s), "[^a-z ]", ""), " +", " "))
+; OCR lines -> conquest messages [{area: index, owner: "V" / "D" / ""}]
+ConqParse(lines) {
+    txt := ConqNorm(ConqJoin(lines, " "))
+    out := [], from := 1
+    ; every message ends with "belong to <country>" (OCR: belong / betong / helong ...)
+    while (p := RegExMatch(txt, "[bhl][ec][lti][ou]n[gq]\s+(?:t[oa]\s+)?([a-z]*)", &m, from)) {
+        chunk := SubStr(txt, from, p - from)
+        from := p + m.Len
+        ; the name sits between "area" and "was beaten by the guild" (any of these words may be misread)
+        i := RegExMatch(chunk, "(?:area|rea|arca|aea)\s+(.*?)\s+(?:was|wa|beaten|bea|by|the|guild|guitd)\b", &a) ? ConqBest(a[1]) : 0
+        if !i
+            i := ConqBest(chunk)                      ; else anywhere in the message
+        if i
+            out.Push({area: i, owner: SubStr(m[1], 1, 1) = "v" ? "V" : SubStr(m[1], 1, 1) = "d" ? "D" : ""})
+    }
+    return out
+}
 
-; does `line` contain `name`, allowing a few OCR mistakes (about 1 per 6 letters)?
-ConqHas(line, name) {
-    if InStr(line, name)
-        return true
-    m := StrLen(name), n := StrLen(line)
-    if (n < m - 2)
-        return false
-    k := Max(1, m // 6)
-    ; approximate substring match: edit distance of `name` against the best place in `line`
+ConqJoin(arr, sep) {
+    s := ""
+    for v in arr
+        s .= (A_Index > 1 ? sep : "") v
+    return s
+}
+
+; lower case, digits OCR mixes up with letters turned back into letters, anything else -> one space
+ConqNorm(s) {
+    s := StrLower(s)
+    for d, c in Map("0", "o", "1", "l", "3", "a", "5", "s", "6", "b", "7", "t", "8", "a", "9", "g")
+        s := StrReplace(s, d, c)
+    return Trim(RegExReplace(RegExReplace(s, "[^a-z]+", " "), " +", " "))
+}
+
+; the area whose name fits `s` best (a few OCR mistakes allowed: at most about 1 in 3 letters), else 0
+ConqBest(s) {
+    best := 0, bestScore := 0.34
+    for i, a in ConqAreas {
+        name := ConqNorm(a)
+        sc := ConqDist(name, s) / StrLen(name)
+        if (sc < bestScore)
+            best := i, bestScore := sc
+    }
+    return best
+}
+
+; edit distance of `name` against the best fitting part of `s`
+ConqDist(name, s) {
+    if InStr(s, name)
+        return 0
+    m := StrLen(name), n := StrLen(s)
+    if !n
+        return m
     prev := []
     loop n + 1
         prev.Push(0)
     loop m {
         i := A_Index, c := SubStr(name, i, 1)
         cur := [i]
-        loop n {
-            j := A_Index
-            cost := (SubStr(line, j, 1) = c) ? 0 : 1
-            cur.Push(Min(prev[j] + cost, prev[j + 1] + 1, cur[j] + 1))
-        }
+        loop n
+            cur.Push(Min(prev[A_Index] + (SubStr(s, A_Index, 1) = c ? 0 : 1), prev[A_Index + 1] + 1, cur[A_Index] + 1))
         prev := cur
     }
-    best := 99
+    best := m
     for v in prev
         best := Min(best, v)
-    return best <= k
+    return best
 }
-
 ; ---- drawing
 ConqPaint(s, now) {
     global ConqState
@@ -6719,7 +6816,9 @@ ConqPaint(s, now) {
             st := "-", col := 0xFF6E7380, nameCol := 0xFFA9ADB8
         else
             st := _T("Open"), col := 0xFF3FE07F, nameCol := 0xFFECECEF
-        ConqText(gr, a, font, fmtL, pad, y, w - 2 * pad - Round(60 * s), rowH, nameCol)
+        ConqText(gr, a, font, fmtL, pad, y, w - 2 * pad - Round(78 * s), rowH, nameCol)
+        if (ConqOwner[i] != "")                       ; who holds it: V = Valorian (blue), D = Derion (gold)
+            ConqText(gr, ConqOwner[i], font, fmtR, pad, y, w - 2 * pad - Round(56 * s), rowH, ConqOwner[i] = "V" ? 0xFF6FB4FF : 0xFFF2C94C)
         ConqText(gr, st, font, fmtR, pad, y, w - 2 * pad, rowH, col)
     }
     DllCall("gdiplus\GdipDeleteGraphics", "Ptr", gr)
@@ -6746,6 +6845,7 @@ ConqMenu() {
     sub := Menu()
     sub.Add(_T("Show"), ConqToggle)
     sub.Add(_T("Game: {1}", ConqApp), ConqPickApp)
+    sub.Add(_T("Log what is read (for support)"), ConqToggleLog)
     sub.Add()
     for p in OverlayPlaces()
         if (p[1] != "off")
@@ -6757,6 +6857,7 @@ ConqMenu() {
 
 ConqChecks(sub) {
     ConqOn ? sub.Check(_T("Show")) : sub.Uncheck(_T("Show"))
+    ConqLog ? sub.Check(_T("Log what is read (for support)")) : sub.Uncheck(_T("Log what is read (for support)"))
     for p in OverlayPlaces()
         if (p[1] != "off")
             (p[1] = ConqPos) ? sub.Check(p[2]) : sub.Uncheck(p[2])
@@ -6768,6 +6869,14 @@ ConqToggle(*) {
     ConqChecks(ConqMenuObj)
     Save()
     ConqTick()
+}
+
+; writes every new OCR reading of the message box to config\conquest.log (to tune the recognition)
+ConqToggleLog(*) {
+    global ConqLog
+    ConqLog := !ConqLog
+    ConqChecks(ConqMenuObj)
+    Save()
 }
 
 ConqSetPos(pos, *) {
@@ -8039,6 +8148,7 @@ TrCs() {
     m["Locked"] := "Zamčeno"
     m["Open"] := "Volné"
     m["Show"] := "Zobrazit"
+    m["Log what is read (for support)"] := "Zapisovat přečtený text (pro podporu)"
     m["Conquest overlay"] := "Overlay dobývání"
     m["Release notes"] := "Poznámky k verzi"
     m["Getting started"] := "Začínáme"
@@ -8358,6 +8468,7 @@ TrPl() {
     m["Locked"] := "Zablokowane"
     m["Open"] := "Wolne"
     m["Show"] := "Pokaż"
+    m["Log what is read (for support)"] := "Zapisuj odczytany tekst (dla wsparcia)"
     m["Conquest overlay"] := "Nakładka podbojów"
     m["Release notes"] := "Informacje o wersji"
     m["Getting started"] := "Pierwsze kroki"
@@ -8677,6 +8788,7 @@ TrDe() {
     m["Locked"] := "Gesperrt"
     m["Open"] := "Offen"
     m["Show"] := "Anzeigen"
+    m["Log what is read (for support)"] := "Gelesenen Text protokollieren (für den Support)"
     m["Conquest overlay"] := "Eroberungs-Overlay"
     m["Release notes"] := "Versionshinweise"
     m["Getting started"] := "Erste Schritte"

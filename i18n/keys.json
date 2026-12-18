@@ -2049,6 +2049,14 @@
    "ConqOn ? sub.Check(_T(\"Show\")) : sub.Uncheck(_T(\"Show\"))"
   ]
  },
+ "Log what is read (for support)": {
+  "en": "Log what is read (for support)",
+  "ctx": [
+   "sub.Add(_T(\"Log what is read (for support)\"), ConqToggleLog)",
+   "ConqLog ? sub.Check(_T(\"Log what is read (for support)\")) : sub.Uncheck(_T(\"Log what is read (for support)\"))",
+   "ConqLog ? sub.Check(_T(\"Log what is read (for support)\")) : sub.Uncheck(_T(\"Log what is read (for support)\"))"
+  ]
+ },
  "Conquest overlay": {
   "en": "Conquest overlay",
   "ctx": [
