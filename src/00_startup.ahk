@@ -118,7 +118,7 @@ MasterOn := true
 OverlayPos := "tc"     ; in-game overlay of the All macros switch: off / tl / tc / tr / bl / br (macros.ini [main] overlay)
 OvGui := 0, OvState := 0, OvMenu := 0
 ; conquest overlay (31_conquest.ahk): macros.ini [main] conquest / conqapp / conqpos
-ConqOn := false, ConqApp := "TClient.exe", ConqPos := "tl", ConqLog := false
+ConqOn := false, ConqApp := "TClient.exe", ConqPos := "tl", ConqLog := false, ConqPreview := false
 ConqGui := 0, ConqState := 0, ConqMenuObj := 0
 ConqAreas := ["Mosud Spy Camp", "Teiyon Kaos Abbey", "Land of Fire", "Wanderer's Encampment", "Fort of the Admirer"
     , "Spirit Sanctuary", "Lost Fort", "Village of Lumberjacks", "Small Village", "Jungle Fort", "Hunters' Encampment", "Jullulia"]

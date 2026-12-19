@@ -29,6 +29,8 @@ ConqTick() {
     inWar := now >= ConqStart * 60 && now < ConqEnd * 60
     soon := now >= (ConqStart - ConqShowBefore) * 60 && now < ConqStart * 60
     rc := (ConqOn && (inWar || soon)) ? ConqTarget() : 0
+    if (!rc && ConqPreview)                           ; preview: always visible, over the game or on the desktop
+        rc := ConqTarget(true)
     if !rc {
         if shown {
             ConqGui.Hide(), shown := false
@@ -40,9 +42,10 @@ ConqTick() {
         ConqScan(rc, now)
     }
     s := A_ScreenDPI / 96
-    key := ConqKey(now) "|" Lang "|" s
+    demo := ConqPreview && !inWar && !soon
+    key := (demo ? "demo" : ConqKey(now)) "|" Lang "|" s
     if (key != lastKey || !IsSet(ConqState) || !ConqState) {
-        ConqPaint(s, now)
+        ConqPaint(s, now, demo)
         lastKey := key
     }
     xy := OverlayPlace(rc, ConqPos, ConqState.w, ConqState.h, s)
@@ -54,7 +57,15 @@ ConqTick() {
 }
 
 ; the game window in front -> its client area, else 0
-ConqTarget() {
+ConqTarget(anyWin := false) {
+    if anyWin {                                       ; preview without the game: primary screen
+        try {
+            if (rc := ConqTarget())
+                return rc
+        }
+        MonitorGetWorkArea(MonitorGetPrimary(), &l, &t, &r, &b)
+        return {x: l, y: t, w: r - l, h: b - t}
+    }
     try {
         hwnd := WinExist("A")
         if (!hwnd || WinGetPID(hwnd) = ProcessExist() || StrLower(WinGetProcessName(hwnd)) != StrLower(ConqApp))
@@ -191,7 +202,7 @@ ConqDist(name, s) {
     return best
 }
 ; ---- drawing
-ConqPaint(s, now) {
+ConqPaint(s, now, demo := false) {
     global ConqState
     LayerFree(IsSet(ConqState) ? ConqState : 0)
     if !GdipOn()
@@ -216,13 +227,19 @@ ConqPaint(s, now) {
     DrawCrown(gr, pad, (headH - ch) / 2, ch, 0xFFD0AE6B)
     tx := pad + Round(ch * 1.3478) + Round(7 * s)
     ConqText(gr, _T("Conquest"), fontH, fmtL, tx, 0, w - tx - pad, headH, 0xFFD0AE6B)
-    right := now < ConqStart * 60 ? _T("starts in {1}", ConqMMSS(ConqStart * 60 - now)) : _T("ends in {1}", ConqMMSS(ConqEnd * 60 - now))
+    right := demo ? _T("Preview") : now < ConqStart * 60 ? _T("starts in {1}", ConqMMSS(ConqStart * 60 - now)) : _T("ends in {1}", ConqMMSS(ConqEnd * 60 - now))
     ConqText(gr, right, font, fmtR, pad, 0, w - 2 * pad, headH, 0xFFA9ADB8)
     FillRoundA(gr, pad, headH - s, w - 2 * pad, s, s, 0x40D0AE6B)
     ; one row per area
     for i, a in ConqAreas {
         y := headH + (i - 1) * rowH
-        if ConqLock[i]
+        owner := ConqOwner[i]
+        if demo {                                     ; sample rows so the look can be checked any time
+            owner := Mod(i, 3) = 0 ? "" : Mod(i, 2) ? "V" : "D"
+            st := i = 4 ? _T("Locked") : i <= 3 ? ConqMMSS([581, 312, 48][i]) : _T("Open")
+            col := i = 4 ? 0xFF6E7380 : i <= 3 ? 0xFFE3C486 : 0xFF3FE07F
+            nameCol := i = 4 ? 0xFF6E7380 : 0xFFECECEF
+        } else if ConqLock[i]
             st := _T("Locked"), col := 0xFF6E7380, nameCol := 0xFF6E7380
         else if (ConqUntil[i] > now)
             st := ConqMMSS(ConqUntil[i] - now), col := 0xFFE3C486, nameCol := 0xFFECECEF
@@ -231,8 +248,8 @@ ConqPaint(s, now) {
         else
             st := _T("Open"), col := 0xFF3FE07F, nameCol := 0xFFECECEF
         ConqText(gr, a, font, fmtL, pad, y, w - 2 * pad - Round(78 * s), rowH, nameCol)
-        if (ConqOwner[i] != "")                       ; who holds it: V = Valorian (blue), D = Derion (gold)
-            ConqText(gr, ConqOwner[i], font, fmtR, pad, y, w - 2 * pad - Round(56 * s), rowH, ConqOwner[i] = "V" ? 0xFF6FB4FF : 0xFFF2C94C)
+        if (owner != "")                              ; who holds it: V = Valorian (blue), D = Derion (gold)
+            ConqText(gr, owner, font, fmtR, pad, y, w - 2 * pad - Round(56 * s), rowH, owner = "V" ? 0xFF6FB4FF : 0xFFF2C94C)
         ConqText(gr, st, font, fmtR, pad, y, w - 2 * pad, rowH, col)
     }
     DllCall("gdiplus\GdipDeleteGraphics", "Ptr", gr)
@@ -258,6 +275,7 @@ ConqMMSS(sec) => Format("{}:{:02}", sec // 60, Mod(sec, 60))
 ConqMenu() {
     sub := Menu()
     sub.Add(_T("Show"), ConqToggle)
+    sub.Add(_T("Preview (until restart)"), ConqTogglePreview)
     sub.Add(_T("Game: {1}", ConqApp), ConqPickApp)
     sub.Add(_T("Log what is read (for support)"), ConqToggleLog)
     sub.Add()
@@ -271,6 +289,7 @@ ConqMenu() {
 
 ConqChecks(sub) {
     ConqOn ? sub.Check(_T("Show")) : sub.Uncheck(_T("Show"))
+    ConqPreview ? sub.Check(_T("Preview (until restart)")) : sub.Uncheck(_T("Preview (until restart)"))
     ConqLog ? sub.Check(_T("Log what is read (for support)")) : sub.Uncheck(_T("Log what is read (for support)"))
     for p in OverlayPlaces()
         if (p[1] != "off")
@@ -282,6 +301,14 @@ ConqToggle(*) {
     ConqOn := !ConqOn
     ConqChecks(ConqMenuObj)
     Save()
+    ConqTick()
+}
+
+; shows the overlay all the time (sample data outside the war) to check its look and corner; not saved
+ConqTogglePreview(*) {
+    global ConqPreview
+    ConqPreview := !ConqPreview
+    ConqChecks(ConqMenuObj)
     ConqTick()
 }
 

@@ -1,22 +1,14 @@
 {
   "en": [
-    "Conquest overlay reads the real 4Story message (bottom left, green: The guard from area <...> was beaten by the guild <...>. The conquered areas now belong to ...) and shows who holds each area: V = Valorian, D = Derion.",
-    "Faster and more reliable reading: only the message box is read, only the green text, and only when it changed.",
-    "Conquest overlay menu: Log what is read (for support) saves the read text to config\\conquest.log - send it when something is missed."
+    "Conquest overlay menu: Preview (until restart) shows the overlay all the time, also outside the war and without the game (with sample data), so you can check how it looks and pick its corner."
   ],
   "cs": [
-    "Overlay dobývání čte skutečnou hlášku 4Story (vlevo dole, zeleně: The guard from area <...> was beaten by the guild <...>. The conquered areas now belong to ...) a ukazuje, kdo území drží: V = Valorian, D = Derion.",
-    "Rychlejší a spolehlivější čtení: čte se jen okno se zprávami, jen zelený text a jen když se změnilo.",
-    "Nabídka Overlay dobývání: Zapisovat přečtený text (pro podporu) ukládá přečtený text do config\\conquest.log - pošli ho, když se něco nezachytí."
+    "Nabídka Overlay dobývání: Náhled (do restartu) ukáže overlay pořád, i mimo válku a bez hry (s ukázkovými daty), abys viděl, jak vypadá, a vybral si roh."
   ],
   "pl": [
-    "Nakładka podbojów czyta prawdziwy komunikat 4Story (na dole po lewej, zielony: The guard from area <...> was beaten by the guild <...>. The conquered areas now belong to ...) i pokazuje, kto trzyma obszar: V = Valorian, D = Derion.",
-    "Szybszy i pewniejszy odczyt: czytane jest tylko okno komunikatów, tylko zielony tekst i tylko po zmianie.",
-    "Menu Nakładka podbojów: Zapisuj odczytany tekst (dla wsparcia) zapisuje tekst do config\\conquest.log - wyślij go, gdy coś zostanie pominięte."
+    "Menu Nakładka podbojów: Podgląd (do restartu) pokazuje nakładkę cały czas, także poza wojną i bez gry (z przykładowymi danymi), żeby sprawdzić wygląd i wybrać róg."
   ],
   "de": [
-    "Das Eroberungs-Overlay liest die echte 4Story-Meldung (unten links, grün: The guard from area <...> was beaten by the guild <...>. The conquered areas now belong to ...) und zeigt, wer ein Gebiet hält: V = Valorian, D = Derion.",
-    "Schneller und zuverlässiger: gelesen wird nur das Meldungsfenster, nur grüner Text und nur nach einer Änderung.",
-    "Menü Eroberungs-Overlay: Gelesenen Text protokollieren (für den Support) speichert den Text in config\\conquest.log - schick ihn, wenn etwas fehlt."
+    "Menü Eroberungs-Overlay: Vorschau (bis zum Neustart) zeigt das Overlay jederzeit, auch außerhalb des Krieges und ohne Spiel (mit Beispieldaten), damit du Aussehen und Ecke prüfen kannst."
   ]
 }

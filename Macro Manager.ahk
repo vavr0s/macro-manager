@@ -99,7 +99,7 @@ DiscordInvite := "NJUn6AmBSH"    ; ComboCrown community server (help banner: sup
 SwOffFile := AssetsDir "\switch_off.png"
 SwOnFile := AssetsDir "\switch_on.png"
 AssetVersion := "b12"    ; bump when the embedded logo/icon change
-AppVersion := "1.24.3"     ; bump on every release (must match version.json in the GitHub repo)
+AppVersion := "1.24.4"     ; bump on every release (must match version.json in the GitHub repo)
 UpdAvail := false       ; a newer version exists (icon in the banner turns green)
 UpdInfo := Map()
 UpdRepo := "vavr0s/macro-manager"
@@ -109,9 +109,9 @@ UpdEtag := ""            ; GitHub API answers "not modified" for free when nothi
 UpdBody := ""
 ; release notes of THIS version, shown in Help (English + translations below; written by tools/set_notes.py from
 ; tools/notes.json). No double quotes here.
-ReleaseNotes := "BETA build - for testing.`n- Conquest overlay reads the real 4Story message (bottom left, green: The guard from area <...> was beaten by the guild <...>. The conquered areas now belong to ...) and shows who holds each area: V = Valorian, D = Derion.`n- Faster and more reliable reading: only the message box is read, only the green text, and only when it changed.`n- Conquest overlay menu: Log what is read (for support) saves the read text to config\conquest.log - send it when something is missed."
+ReleaseNotes := "BETA build - for testing.`n- Conquest overlay menu: Preview (until restart) shows the overlay all the time, also outside the war and without the game (with sample data), so you can check how it looks and pick its corner."
 ; the same notes in the other languages (keep this on one line - tools/set_notes.py rewrites it)
-ReleaseNotesL := Map("cs", "BETA verze – k testování.`n- Overlay dobývání čte skutečnou hlášku 4Story (vlevo dole, zeleně: The guard from area <...> was beaten by the guild <...>. The conquered areas now belong to ...) a ukazuje, kdo území drží: V = Valorian, D = Derion.`n- Rychlejší a spolehlivější čtení: čte se jen okno se zprávami, jen zelený text a jen když se změnilo.`n- Nabídka Overlay dobývání: Zapisovat přečtený text (pro podporu) ukládá přečtený text do config\conquest.log - pošli ho, když se něco nezachytí.", "pl", "Wersja BETA – do testów.`n- Nakładka podbojów czyta prawdziwy komunikat 4Story (na dole po lewej, zielony: The guard from area <...> was beaten by the guild <...>. The conquered areas now belong to ...) i pokazuje, kto trzyma obszar: V = Valorian, D = Derion.`n- Szybszy i pewniejszy odczyt: czytane jest tylko okno komunikatów, tylko zielony tekst i tylko po zmianie.`n- Menu Nakładka podbojów: Zapisuj odczytany tekst (dla wsparcia) zapisuje tekst do config\conquest.log - wyślij go, gdy coś zostanie pominięte.", "de", "BETA-Version – zum Testen.`n- Das Eroberungs-Overlay liest die echte 4Story-Meldung (unten links, grün: The guard from area <...> was beaten by the guild <...>. The conquered areas now belong to ...) und zeigt, wer ein Gebiet hält: V = Valorian, D = Derion.`n- Schneller und zuverlässiger: gelesen wird nur das Meldungsfenster, nur grüner Text und nur nach einer Änderung.`n- Menü Eroberungs-Overlay: Gelesenen Text protokollieren (für den Support) speichert den Text in config\conquest.log - schick ihn, wenn etwas fehlt.")
+ReleaseNotesL := Map("cs", "BETA verze – k testování.`n- Nabídka Overlay dobývání: Náhled (do restartu) ukáže overlay pořád, i mimo válku a bez hry (s ukázkovými daty), abys viděl, jak vypadá, a vybral si roh.", "pl", "Wersja BETA – do testów.`n- Menu Nakładka podbojów: Podgląd (do restartu) pokazuje nakładkę cały czas, także poza wojną i bez gry (z przykładowymi danymi), żeby sprawdzić wygląd i wybrać róg.", "de", "BETA-Version – zum Testen.`n- Menü Eroberungs-Overlay: Vorschau (bis zum Neustart) zeigt das Overlay jederzeit, auch außerhalb des Krieges und ohne Spiel (mit Beispieldaten), damit du Aussehen und Ecke prüfen kannst.")
 SeenVer := AppVersion   ; last version whose release notes the user has opened (! shown while different)
 AutoUpd := true         ; check for updates when the app starts
 Macros := []
@@ -119,7 +119,7 @@ MasterOn := true
 OverlayPos := "tc"     ; in-game overlay of the All macros switch: off / tl / tc / tr / bl / br (macros.ini [main] overlay)
 OvGui := 0, OvState := 0, OvMenu := 0
 ; conquest overlay (31_conquest.ahk): macros.ini [main] conquest / conqapp / conqpos
-ConqOn := false, ConqApp := "TClient.exe", ConqPos := "tl", ConqLog := false
+ConqOn := false, ConqApp := "TClient.exe", ConqPos := "tl", ConqLog := false, ConqPreview := false
 ConqGui := 0, ConqState := 0, ConqMenuObj := 0
 ConqAreas := ["Mosud Spy Camp", "Teiyon Kaos Abbey", "Land of Fire", "Wanderer's Encampment", "Fort of the Admirer"
     , "Spirit Sanctuary", "Lost Fort", "Village of Lumberjacks", "Small Village", "Jungle Fort", "Hunters' Encampment", "Jullulia"]
@@ -6615,6 +6615,8 @@ ConqTick() {
     inWar := now >= ConqStart * 60 && now < ConqEnd * 60
     soon := now >= (ConqStart - ConqShowBefore) * 60 && now < ConqStart * 60
     rc := (ConqOn && (inWar || soon)) ? ConqTarget() : 0
+    if (!rc && ConqPreview)                           ; preview: always visible, over the game or on the desktop
+        rc := ConqTarget(true)
     if !rc {
         if shown {
             ConqGui.Hide(), shown := false
@@ -6626,9 +6628,10 @@ ConqTick() {
         ConqScan(rc, now)
     }
     s := A_ScreenDPI / 96
-    key := ConqKey(now) "|" Lang "|" s
+    demo := ConqPreview && !inWar && !soon
+    key := (demo ? "demo" : ConqKey(now)) "|" Lang "|" s
     if (key != lastKey || !IsSet(ConqState) || !ConqState) {
-        ConqPaint(s, now)
+        ConqPaint(s, now, demo)
         lastKey := key
     }
     xy := OverlayPlace(rc, ConqPos, ConqState.w, ConqState.h, s)
@@ -6640,7 +6643,15 @@ ConqTick() {
 }
 
 ; the game window in front -> its client area, else 0
-ConqTarget() {
+ConqTarget(anyWin := false) {
+    if anyWin {                                       ; preview without the game: primary screen
+        try {
+            if (rc := ConqTarget())
+                return rc
+        }
+        MonitorGetWorkArea(MonitorGetPrimary(), &l, &t, &r, &b)
+        return {x: l, y: t, w: r - l, h: b - t}
+    }
     try {
         hwnd := WinExist("A")
         if (!hwnd || WinGetPID(hwnd) = ProcessExist() || StrLower(WinGetProcessName(hwnd)) != StrLower(ConqApp))
@@ -6777,7 +6788,7 @@ ConqDist(name, s) {
     return best
 }
 ; ---- drawing
-ConqPaint(s, now) {
+ConqPaint(s, now, demo := false) {
     global ConqState
     LayerFree(IsSet(ConqState) ? ConqState : 0)
     if !GdipOn()
@@ -6802,13 +6813,19 @@ ConqPaint(s, now) {
     DrawCrown(gr, pad, (headH - ch) / 2, ch, 0xFFD0AE6B)
     tx := pad + Round(ch * 1.3478) + Round(7 * s)
     ConqText(gr, _T("Conquest"), fontH, fmtL, tx, 0, w - tx - pad, headH, 0xFFD0AE6B)
-    right := now < ConqStart * 60 ? _T("starts in {1}", ConqMMSS(ConqStart * 60 - now)) : _T("ends in {1}", ConqMMSS(ConqEnd * 60 - now))
+    right := demo ? _T("Preview") : now < ConqStart * 60 ? _T("starts in {1}", ConqMMSS(ConqStart * 60 - now)) : _T("ends in {1}", ConqMMSS(ConqEnd * 60 - now))
     ConqText(gr, right, font, fmtR, pad, 0, w - 2 * pad, headH, 0xFFA9ADB8)
     FillRoundA(gr, pad, headH - s, w - 2 * pad, s, s, 0x40D0AE6B)
     ; one row per area
     for i, a in ConqAreas {
         y := headH + (i - 1) * rowH
-        if ConqLock[i]
+        owner := ConqOwner[i]
+        if demo {                                     ; sample rows so the look can be checked any time
+            owner := Mod(i, 3) = 0 ? "" : Mod(i, 2) ? "V" : "D"
+            st := i = 4 ? _T("Locked") : i <= 3 ? ConqMMSS([581, 312, 48][i]) : _T("Open")
+            col := i = 4 ? 0xFF6E7380 : i <= 3 ? 0xFFE3C486 : 0xFF3FE07F
+            nameCol := i = 4 ? 0xFF6E7380 : 0xFFECECEF
+        } else if ConqLock[i]
             st := _T("Locked"), col := 0xFF6E7380, nameCol := 0xFF6E7380
         else if (ConqUntil[i] > now)
             st := ConqMMSS(ConqUntil[i] - now), col := 0xFFE3C486, nameCol := 0xFFECECEF
@@ -6817,8 +6834,8 @@ ConqPaint(s, now) {
         else
             st := _T("Open"), col := 0xFF3FE07F, nameCol := 0xFFECECEF
         ConqText(gr, a, font, fmtL, pad, y, w - 2 * pad - Round(78 * s), rowH, nameCol)
-        if (ConqOwner[i] != "")                       ; who holds it: V = Valorian (blue), D = Derion (gold)
-            ConqText(gr, ConqOwner[i], font, fmtR, pad, y, w - 2 * pad - Round(56 * s), rowH, ConqOwner[i] = "V" ? 0xFF6FB4FF : 0xFFF2C94C)
+        if (owner != "")                              ; who holds it: V = Valorian (blue), D = Derion (gold)
+            ConqText(gr, owner, font, fmtR, pad, y, w - 2 * pad - Round(56 * s), rowH, owner = "V" ? 0xFF6FB4FF : 0xFFF2C94C)
         ConqText(gr, st, font, fmtR, pad, y, w - 2 * pad, rowH, col)
     }
     DllCall("gdiplus\GdipDeleteGraphics", "Ptr", gr)
@@ -6844,6 +6861,7 @@ ConqMMSS(sec) => Format("{}:{:02}", sec // 60, Mod(sec, 60))
 ConqMenu() {
     sub := Menu()
     sub.Add(_T("Show"), ConqToggle)
+    sub.Add(_T("Preview (until restart)"), ConqTogglePreview)
     sub.Add(_T("Game: {1}", ConqApp), ConqPickApp)
     sub.Add(_T("Log what is read (for support)"), ConqToggleLog)
     sub.Add()
@@ -6857,6 +6875,7 @@ ConqMenu() {
 
 ConqChecks(sub) {
     ConqOn ? sub.Check(_T("Show")) : sub.Uncheck(_T("Show"))
+    ConqPreview ? sub.Check(_T("Preview (until restart)")) : sub.Uncheck(_T("Preview (until restart)"))
     ConqLog ? sub.Check(_T("Log what is read (for support)")) : sub.Uncheck(_T("Log what is read (for support)"))
     for p in OverlayPlaces()
         if (p[1] != "off")
@@ -6868,6 +6887,14 @@ ConqToggle(*) {
     ConqOn := !ConqOn
     ConqChecks(ConqMenuObj)
     Save()
+    ConqTick()
+}
+
+; shows the overlay all the time (sample data outside the war) to check its look and corner; not saved
+ConqTogglePreview(*) {
+    global ConqPreview
+    ConqPreview := !ConqPreview
+    ConqChecks(ConqMenuObj)
     ConqTick()
 }
 
@@ -8143,11 +8170,13 @@ TrCs() {
     m["Bottom left"] := "Vlevo dole"
     m["Bottom right"] := "Vpravo dole"
     m["Conquest"] := "Dobývání"
+    m["Preview"] := "Náhled"
     m["starts in {1}"] := "začíná za {1}"
     m["ends in {1}"] := "končí za {1}"
     m["Locked"] := "Zamčeno"
     m["Open"] := "Volné"
     m["Show"] := "Zobrazit"
+    m["Preview (until restart)"] := "Náhled (do restartu)"
     m["Log what is read (for support)"] := "Zapisovat přečtený text (pro podporu)"
     m["Conquest overlay"] := "Overlay dobývání"
     m["Release notes"] := "Poznámky k verzi"
@@ -8463,11 +8492,13 @@ TrPl() {
     m["Bottom left"] := "Lewy dolny róg"
     m["Bottom right"] := "Prawy dolny róg"
     m["Conquest"] := "Podboje"
+    m["Preview"] := "Podgląd"
     m["starts in {1}"] := "start za {1}"
     m["ends in {1}"] := "koniec za {1}"
     m["Locked"] := "Zablokowane"
     m["Open"] := "Wolne"
     m["Show"] := "Pokaż"
+    m["Preview (until restart)"] := "Podgląd (do restartu)"
     m["Log what is read (for support)"] := "Zapisuj odczytany tekst (dla wsparcia)"
     m["Conquest overlay"] := "Nakładka podbojów"
     m["Release notes"] := "Informacje o wersji"
@@ -8783,11 +8814,13 @@ TrDe() {
     m["Bottom left"] := "Unten links"
     m["Bottom right"] := "Unten rechts"
     m["Conquest"] := "Eroberung"
+    m["Preview"] := "Vorschau"
     m["starts in {1}"] := "Start in {1}"
     m["ends in {1}"] := "Ende in {1}"
     m["Locked"] := "Gesperrt"
     m["Open"] := "Offen"
     m["Show"] := "Anzeigen"
+    m["Preview (until restart)"] := "Vorschau (bis zum Neustart)"
     m["Log what is read (for support)"] := "Gelesenen Text protokollieren (für den Support)"
     m["Conquest overlay"] := "Eroberungs-Overlay"
     m["Release notes"] := "Versionshinweise"

@@ -2017,27 +2017,35 @@
    "ConqText(gr, _T(\"Conquest\"), fontH, fmtL, tx, 0, w - tx - pad, headH, 0xFFD0AE6B)"
   ]
  },
+ "Preview": {
+  "en": "Preview",
+  "ctx": [
+   "right := demo ? _T(\"Preview\") : now < ConqStart * 60 ? _T(\"starts in {1}\", ConqMMSS(ConqStart * 60 - now)) : _T(\"ends in {1}\", ConqMMSS(ConqEnd * 60 - now))"
+  ]
+ },
  "starts in {1}": {
   "en": "starts in {1}",
   "ctx": [
-   "right := now < ConqStart * 60 ? _T(\"starts in {1}\", ConqMMSS(ConqStart * 60 - now)) : _T(\"ends in {1}\", ConqMMSS(ConqEnd * 60 - now))"
+   "right := demo ? _T(\"Preview\") : now < ConqStart * 60 ? _T(\"starts in {1}\", ConqMMSS(ConqStart * 60 - now)) : _T(\"ends in {1}\", ConqMMSS(ConqEnd * 60 - now))"
   ]
  },
  "ends in {1}": {
   "en": "ends in {1}",
   "ctx": [
-   "right := now < ConqStart * 60 ? _T(\"starts in {1}\", ConqMMSS(ConqStart * 60 - now)) : _T(\"ends in {1}\", ConqMMSS(ConqEnd * 60 - now))"
+   "right := demo ? _T(\"Preview\") : now < ConqStart * 60 ? _T(\"starts in {1}\", ConqMMSS(ConqStart * 60 - now)) : _T(\"ends in {1}\", ConqMMSS(ConqEnd * 60 - now))"
   ]
  },
  "Locked": {
   "en": "Locked",
   "ctx": [
+   "st := i = 4 ? _T(\"Locked\") : i <= 3 ? ConqMMSS([581, 312, 48][i]) : _T(\"Open\")",
    "st := _T(\"Locked\"), col := 0xFF6E7380, nameCol := 0xFF6E7380"
   ]
  },
  "Open": {
   "en": "Open",
   "ctx": [
+   "st := i = 4 ? _T(\"Locked\") : i <= 3 ? ConqMMSS([581, 312, 48][i]) : _T(\"Open\")",
    "st := _T(\"Open\"), col := 0xFF3FE07F, nameCol := 0xFFECECEF"
   ]
  },
@@ -2047,6 +2055,14 @@
    "sub.Add(_T(\"Show\"), ConqToggle)",
    "ConqOn ? sub.Check(_T(\"Show\")) : sub.Uncheck(_T(\"Show\"))",
    "ConqOn ? sub.Check(_T(\"Show\")) : sub.Uncheck(_T(\"Show\"))"
+  ]
+ },
+ "Preview (until restart)": {
+  "en": "Preview (until restart)",
+  "ctx": [
+   "sub.Add(_T(\"Preview (until restart)\"), ConqTogglePreview)",
+   "ConqPreview ? sub.Check(_T(\"Preview (until restart)\")) : sub.Uncheck(_T(\"Preview (until restart)\"))",
+   "ConqPreview ? sub.Check(_T(\"Preview (until restart)\")) : sub.Uncheck(_T(\"Preview (until restart)\"))"
   ]
  },
  "Log what is read (for support)": {
