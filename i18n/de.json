@@ -311,7 +311,7 @@
  "ends in {1}": "Ende in {1}",
  "Locked": "Gesperrt",
  "Open": "Offen",
- "hlp_conquest": "Für den 4Story-Territorialkrieg (täglich 21:00 - 21:30). Ein Panel über dem Spiel zeigt die Gebiete: Offen, die Zeit, bis ein Gebiet wieder eingenommen werden kann, oder Gesperrt, und wer es hält (V = Valorian, D = Derion).\n\n- Wird ein Gebiet erobert, schreibt das Spiel es auf den Bildschirm. Die App liest diesen Text (Windows-Texterkennung, wie ein Screenshot - das Spiel wird nicht angefasst) und startet für das Gebiet einen 10-Minuten-Timer.\n- Ein Gebiet, das um 21:20 oder später erobert wird, bleibt bis zum Ende des Krieges gesperrt.\n- Jeden Abend beginnt die Liste leer - wer ein Gebiet hält, ist erst bekannt, wenn das Spiel die Eroberung meldet.\n- Das Panel erscheint zur eingestellten Zeit (Standard 20:55, Countdown bis zum Start) und nur, wenn das Spiel im Vordergrund ist.\n\nEinstellungen: die Schaltfläche Overlays neben der Suche (oder Rechtsklick auf das Tray-Symbol > Territory-War-Overlay) - ein / aus, das Spielprogramm (TClient.exe), die Uhrzeit, eine Ecke oder ein eigener Platz (Vorschau einschalten und ziehen) und welche Gebiete es zeigt. Es ist vom Alle-Makros-Overlay getrennt.\nSpiele im exklusiven Vollbild verdecken es - nutze den Fenster- oder randlosen Modus.",
+ "hlp_conquest": "Für den 4Story-Territorialkrieg (Montag - Samstag 21:00 - 21:30, nicht am Sonntag). Ein Panel über dem Spiel zeigt die Gebiete: Offen, die Zeit, bis ein Gebiet wieder eingenommen werden kann, oder Gesperrt, und wer es hält (V = Valorian, D = Derion).\n\n- Wird ein Gebiet erobert, schreibt das Spiel es auf den Bildschirm. Die App liest diesen Text (Windows-Texterkennung, wie ein Screenshot - das Spiel wird nicht angefasst) und startet für das Gebiet einen 10-Minuten-Timer.\n- Ein Gebiet, das um 21:20 oder später erobert wird, bleibt bis zum Ende des Krieges gesperrt.\n- Jeden Abend beginnt die Liste leer - wer ein Gebiet hält, ist erst bekannt, wenn das Spiel die Eroberung meldet.\n- Das Panel erscheint zur eingestellten Zeit (Standard 20:55, Countdown bis zum Start) und nur, wenn das Spiel im Vordergrund ist.\n\nEinstellungen: die Schaltfläche Overlays neben der Suche (oder Rechtsklick auf das Tray-Symbol > Territory-War-Overlay) - ein / aus, das Spielprogramm (TClient.exe), die Uhrzeit, eine Ecke oder ein eigener Platz (Vorschau einschalten und ziehen) und welche Gebiete es zeigt. Es ist vom Alle-Makros-Overlay getrennt.\nSpiele im exklusiven Vollbild verdecken es - nutze den Fenster- oder randlosen Modus.",
  "Log what is read (for support)": "Gelesenen Text protokollieren (für den Support)",
  "Preview": "Vorschau",
  "Preview (until restart)": "Vorschau (bis zum Neustart)",
@@ -320,10 +320,10 @@
  "Territory War overlay": "Territory-War-Overlay",
  "Overlays": "Overlays",
  "A small bar over the game: is All macros on or off.": "Eine kleine Leiste über dem Spiel: ist Alle Makros an oder aus.",
- "4Story, every day 21:00 - 21:30. The areas start empty every evening and fill in from the messages of the game.": "4Story, täglich 21:00 - 21:30. Die Gebiete beginnen jeden Abend leer und füllen sich aus den Meldungen des Spiels.",
  "Show from": "Anzeigen ab",
  "at most 21:00": "spätestens 21:00",
  "Own position": "Eigene Position",
  "Own position: turn on the preview and drag the overlay with the mouse (best with the game in front).": "Eigene Position: Vorschau einschalten und das Overlay mit der Maus ziehen (am besten mit dem Spiel im Vordergrund).",
- "Areas in the overlay": "Gebiete im Overlay"
+ "Areas in the overlay": "Gebiete im Overlay",
+ "4Story, Monday - Saturday 21:00 - 21:30. The areas start empty every evening and fill in from the messages of the game.": "4Story, Montag - Samstag 21:00 - 21:30. Die Gebiete beginnen jeden Abend leer und füllen sich aus den Meldungen des Spiels."
 }

@@ -1,14 +1,14 @@
 {
   "en": [
-    "Overlays window: a list of the overlays on the left, each with its own settings page on the right."
+    "Territory War overlay only on war days: Monday to Saturday. On Sunday (castle siege) it stays hidden."
   ],
   "cs": [
-    "Okno Overlaye: vlevo seznam overlayů, každý má vpravo svou vlastní stránku nastavení."
+    "Overlay Territory War jen ve dny války: pondělí až sobota. V neděli (boj o zámek) zůstává skrytý."
   ],
   "pl": [
-    "Okno Nakładki: po lewej lista nakładek, każda ma po prawej własną stronę ustawień."
+    "Nakładka Territory War tylko w dni wojny: od poniedziałku do soboty. W niedzielę (oblężenie zamku) pozostaje ukryta."
   ],
   "de": [
-    "Fenster Overlays: links die Liste der Overlays, jedes hat rechts seine eigene Einstellungsseite."
+    "Territory-War-Overlay nur an Kriegstagen: Montag bis Samstag. Am Sonntag (Burgbelagerung) bleibt es verborgen."
   ]
 }

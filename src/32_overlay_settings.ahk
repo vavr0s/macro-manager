@@ -33,7 +33,7 @@ OverlaySettings(*) {
     d.pages.Push(pg), pg := []
 
     ; --- page 2: Territory War
-    Title(14, "Territory War", _T("4Story, every day 21:00 - 21:30. The areas start empty every evening and fill in from the messages of the game."))
+    Title(14, "Territory War", _T("4Story, Monday - Saturday 21:00 - 21:30. The areas start empty every evening and fill in from the messages of the game."))
     y := 82                                           ; (the hint takes two lines)
     d.show := PgAdd(AddBtn(g, "x" x0 " y" y " w90 h28", _T("Show"), OvDlgDo.Bind(ConqToggle)))
     d.app := PgAdd(AddBtn(g, "x" (x0 + 96) " y" y " w186 h28", "", OvDlgDo.Bind(ConqPickApp)))

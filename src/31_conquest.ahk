@@ -1,5 +1,5 @@
 ; ============ conquest overlay: timers of the occupied areas (4Story territory war) ============
-; The war runs every day 21:00-21:30 (PC time = server time). When an area is conquered, the game says so on the
+; The war runs Monday - Saturday 21:00-21:30 (not on Sunday) (PC time = server time). When an area is conquered, the game says so on the
 ; screen (in English); the app reads that with OCR (OcrLines) and starts a 10 minute timer - the area can't be
 ; taken again until it runs out. An area conquered at 21:20 or later stays locked until the end of the war.
 ; The overlay lists all areas: Open / time left / Locked. It is its own window with its own settings (tray menu
@@ -27,8 +27,9 @@ ConqTick() {
         ConqReset()                                   ; every evening starts empty: who holds what is known only from the messages
         ConqDay := A_YYYY A_MM A_DD
     }
-    inWar := now >= ConqStart * 60 && now < ConqEnd * 60
-    soon := now >= ConqShowFrom * 60 && now < ConqStart * 60
+    warDay := A_WDay != 1                             ; Monday - Saturday (Sunday is the castle siege, no territory war)
+    inWar := warDay && now >= ConqStart * 60 && now < ConqEnd * 60
+    soon := warDay && now >= ConqShowFrom * 60 && now < ConqStart * 60
     rc := (ConqOn && (inWar || soon)) ? ConqTarget() : 0
     if (!rc && ConqPreview)                           ; preview: always visible, over the game or on the desktop
         rc := ConqTarget(true)

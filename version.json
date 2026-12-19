@@ -1,9 +1,9 @@
 {
-  "version": "1.24.7",
+  "version": "1.24.8",
   "url": "https://raw.githubusercontent.com/vavr0s/macro-manager/beta/Macro%20Manager.ahk",
-  "sha256": "f3f2f51cc203ac2d142493e2e969cc3fb5c7baa6f633bae87ea8d147496f5248",
-  "notes": "BETA build - for testing.\n- Overlays window: a list of the overlays on the left, each with its own settings page on the right.",
-  "notes_cs": "BETA verze \u2013 k testov\u00e1n\u00ed.\n- Okno Overlaye: vlevo seznam overlay\u016f, ka\u017ed\u00fd m\u00e1 vpravo svou vlastn\u00ed str\u00e1nku nastaven\u00ed.",
-  "notes_pl": "Wersja BETA \u2013 do test\u00f3w.\n- Okno Nak\u0142adki: po lewej lista nak\u0142adek, ka\u017cda ma po prawej w\u0142asn\u0105 stron\u0119 ustawie\u0144.",
-  "notes_de": "BETA-Version \u2013 zum Testen.\n- Fenster Overlays: links die Liste der Overlays, jedes hat rechts seine eigene Einstellungsseite."
+  "sha256": "06368e32bf2ad8b85ca0a18f7a37a0cd54c6dde9fe882b02cee9dc15101e0a0a",
+  "notes": "BETA build - for testing.\n- Territory War overlay only on war days: Monday to Saturday. On Sunday (castle siege) it stays hidden.",
+  "notes_cs": "BETA verze \u2013 k testov\u00e1n\u00ed.\n- Overlay Territory War jen ve dny v\u00e1lky: pond\u011bl\u00ed a\u017e sobota. V ned\u011bli (boj o z\u00e1mek) z\u016fst\u00e1v\u00e1 skryt\u00fd.",
+  "notes_pl": "Wersja BETA \u2013 do test\u00f3w.\n- Nak\u0142adka Territory War tylko w dni wojny: od poniedzia\u0142ku do soboty. W niedziel\u0119 (obl\u0119\u017cenie zamku) pozostaje ukryta.",
+  "notes_de": "BETA-Version \u2013 zum Testen.\n- Territory-War-Overlay nur an Kriegstagen: Montag bis Samstag. Am Sonntag (Burgbelagerung) bleibt es verborgen."
 }
