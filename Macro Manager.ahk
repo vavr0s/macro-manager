@@ -99,7 +99,7 @@ DiscordInvite := "NJUn6AmBSH"    ; ComboCrown community server (help banner: sup
 SwOffFile := AssetsDir "\switch_off.png"
 SwOnFile := AssetsDir "\switch_on.png"
 AssetVersion := "b12"    ; bump when the embedded logo/icon change
-AppVersion := "1.24.6"     ; bump on every release (must match version.json in the GitHub repo)
+AppVersion := "1.24.7"     ; bump on every release (must match version.json in the GitHub repo)
 UpdAvail := false       ; a newer version exists (icon in the banner turns green)
 UpdInfo := Map()
 UpdRepo := "vavr0s/macro-manager"
@@ -109,9 +109,9 @@ UpdEtag := ""            ; GitHub API answers "not modified" for free when nothi
 UpdBody := ""
 ; release notes of THIS version, shown in Help (English + translations below; written by tools/set_notes.py from
 ; tools/notes.json). No double quotes here.
-ReleaseNotes := "BETA build - for testing.`n- New Overlays button next to the search box: settings of both overlays in one window.`n- The conquest overlay is now called Territory War. You can pick which areas it lists and the time it appears (default 20:55).`n- Every evening the Territory War list starts empty - who holds an area is filled in only from the messages of the game after the start."
+ReleaseNotes := "BETA build - for testing.`n- Overlays window: a list of the overlays on the left, each with its own settings page on the right."
 ; the same notes in the other languages (keep this on one line - tools/set_notes.py rewrites it)
-ReleaseNotesL := Map("cs", "BETA verze – k testování.`n- Nové tlačítko Overlaye vedle vyhledávání: nastavení obou overlayů v jednom okně.`n- Overlay dobývání se teď jmenuje Territory War. Můžeš si vybrat, která území ukazuje, a čas, kdy se objeví (výchozí 20:55).`n- Seznam Territory War začíná každý večer prázdný - kdo území drží, se doplní až z hlášek hry po začátku.", "pl", "Wersja BETA – do testów.`n- Nowy przycisk Nakładki obok wyszukiwania: ustawienia obu nakładek w jednym oknie.`n- Nakładka podbojów nazywa się teraz Territory War. Możesz wybrać, które obszary pokazuje, i godzinę, o której się pojawia (domyślnie 20:55).`n- Lista Territory War każdego wieczoru zaczyna się pusta - kto trzyma obszar, uzupełnia się dopiero z komunikatów gry po starcie.", "de", "BETA-Version – zum Testen.`n- Neue Schaltfläche Overlays neben der Suche: Einstellungen beider Overlays in einem Fenster.`n- Das Eroberungs-Overlay heißt jetzt Territory War. Du kannst wählen, welche Gebiete es zeigt und ab wann es erscheint (Standard 20:55).`n- Die Territory-War-Liste beginnt jeden Abend leer - wer ein Gebiet hält, wird erst nach dem Start aus den Meldungen des Spiels ergänzt.")
+ReleaseNotesL := Map("cs", "BETA verze – k testování.`n- Okno Overlaye: vlevo seznam overlayů, každý má vpravo svou vlastní stránku nastavení.", "pl", "Wersja BETA – do testów.`n- Okno Nakładki: po lewej lista nakładek, każda ma po prawej własną stronę ustawień.", "de", "BETA-Version – zum Testen.`n- Fenster Overlays: links die Liste der Overlays, jedes hat rechts seine eigene Einstellungsseite.")
 SeenVer := AppVersion   ; last version whose release notes the user has opened (! shown while different)
 AutoUpd := true         ; check for updates when the app starts
 Macros := []
@@ -7007,74 +7007,95 @@ ConqPickApp(*) {
     OvDlgSync()
 }
 
-; ============ Overlays: settings window of both overlays (button next to the search box) ============
+; ============ Overlays: settings window of the overlays (button next to the search box) ============
+; Left: the list of overlays, right: the settings of the one picked (one page each - room for more overlays).
 ; Everything applies at once (same as the tray menu items, which stay too); the window only shows the state.
 ; Toggle buttons: gold = on.
 
 OverlaySettings(*) {
     global OvDlg
+    static lastPage := 1
     if (OvDlg && WinExist("ahk_id " OvDlg.g.Hwnd)) {
         WinActivate("ahk_id " OvDlg.g.Hwnd)
         return
     }
     g := Gui("+Owner" Main.Hwnd " +ToolWindow", _T("Overlays"))
     g.SetFont("s9", "Segoe UI")
-    d := {g: g, ov: Map(), pos: Map(), areas: []}
-    W := 610, x0 := 16
-
-    ; --- All macros overlay
-    g.SetFont("s10 bold")
-    g.AddText("x" x0 " y14 w" (W - 32), _T("In-game overlay"))
-    g.SetFont("s9 norm")
-    AddHint(g, "x" x0 " y+2 w" (W - 32), _T("A small bar over the game: is All macros on or off."))
-    y := 64, x := x0
-    for p in OverlayPlaces() {
-        d.ov[p[1]] := AddBtn(g, "x" x " y" y " w90 h28", p[2], OvDlgDo.Bind(OverlaySet.Bind(p[1])))
-        x += 96
+    d := {g: g, ov: Map(), pos: Map(), areas: [], nav: [], pages: []}
+    navW := 170, x0 := 16 + navW + 20, W := x0 + 576 + 16
+    pg := []
+    PgAdd(c) => (pg.Push(c), c)                           ; control of the page being built
+    Title(y, txt, hint) {
+        g.SetFont("s10 bold")
+        PgAdd(g.AddText("x" x0 " y" y " w576", txt))
+        g.SetFont("s9 norm")
+        PgAdd(AddHint(g, "x" x0 " y+2 w576", hint))
     }
 
-    ; --- Territory War overlay
-    y += 50
-    g.SetFont("s10 bold")
-    g.AddText("x" x0 " y" y " w" (W - 32), "Territory War")
-    g.SetFont("s9 norm")
-    AddHint(g, "x" x0 " y+2 w" (W - 32), _T("4Story, every day 21:00 - 21:30. The areas start empty every evening and fill in from the messages of the game."))
-    y += 50
-    d.show := AddBtn(g, "x" x0 " y" y " w90 h28", _T("Show"), OvDlgDo.Bind(ConqToggle))
-    d.app := AddBtn(g, "x" (x0 + 96) " y" y " w186 h28", "", OvDlgDo.Bind(ConqPickApp))
-    g.AddText("x" (x0 + 300) " y" y " w110 h28 +0x200 Right", _T("Show from") "  ")
-    d.from := g.AddEdit("x" (x0 + 414) " y" (y + 1) " w64 h26 Center", ConqTimeText(ConqShowFrom))
+    ; --- page 1: All macros bar
+    Title(14, _T("In-game overlay"), _T("A small bar over the game: is All macros on or off."))
+    y := 64, x := x0
+    for p in OverlayPlaces() {
+        d.ov[p[1]] := PgAdd(AddBtn(g, "x" x " y" y " w90 h28", p[2], OvDlgDo.Bind(OverlaySet.Bind(p[1]))))
+        x += 96
+    }
+    d.pages.Push(pg), pg := []
+
+    ; --- page 2: Territory War
+    Title(14, "Territory War", _T("4Story, every day 21:00 - 21:30. The areas start empty every evening and fill in from the messages of the game."))
+    y := 82                                           ; (the hint takes two lines)
+    d.show := PgAdd(AddBtn(g, "x" x0 " y" y " w90 h28", _T("Show"), OvDlgDo.Bind(ConqToggle)))
+    d.app := PgAdd(AddBtn(g, "x" (x0 + 96) " y" y " w186 h28", "", OvDlgDo.Bind(ConqPickApp)))
+    PgAdd(g.AddText("x" (x0 + 300) " y" y " w110 h28 +0x200 Right", _T("Show from") "  "))
+    d.from := PgAdd(g.AddEdit("x" (x0 + 414) " y" (y + 1) " w64 h26 Center", ConqTimeText(ConqShowFrom)))
     d.from.OnEvent("Change", OvDlgFrom)
-    d.fromHint := AddHint(g, "x" (x0 + 484) " y" y " w95 h28 +0x200", _T("at most 21:00"))
+    d.fromHint := PgAdd(AddHint(g, "x" (x0 + 484) " y" y " w95 h28 +0x200", _T("at most 21:00")))
     y += 38, x := x0
     for p in OverlayPlaces()
         if (p[1] != "off") {
-            d.pos[p[1]] := AddBtn(g, "x" x " y" y " w90 h28", p[2], OvDlgDo.Bind(ConqSetPos.Bind(p[1])))
+            d.pos[p[1]] := PgAdd(AddBtn(g, "x" x " y" y " w90 h28", p[2], OvDlgDo.Bind(ConqSetPos.Bind(p[1]))))
             x += 96
         }
-    d.pos["xy"] := AddBtn(g, "x" x " y" y " w90 h28", _T("Own position"), OvDlgDo.Bind(ConqOwnPos))
+    d.pos["xy"] := PgAdd(AddBtn(g, "x" x " y" y " w90 h28", _T("Own position"), OvDlgDo.Bind(ConqOwnPos)))
     y += 34
-    d.prev := AddBtn(g, "x" x0 " y" y " w282 h28", _T("Preview (until restart)"), OvDlgDo.Bind(ConqTogglePreview))
-    d.log := AddBtn(g, "x" (x0 + 288) " y" y " w282 h28", _T("Log what is read (for support)"), OvDlgDo.Bind(ConqToggleLog))
+    d.prev := PgAdd(AddBtn(g, "x" x0 " y" y " w282 h28", _T("Preview (until restart)"), OvDlgDo.Bind(ConqTogglePreview)))
+    d.log := PgAdd(AddBtn(g, "x" (x0 + 288) " y" y " w282 h28", _T("Log what is read (for support)"), OvDlgDo.Bind(ConqToggleLog)))
     y += 34
-    AddHint(g, "x" x0 " y" y " w" (W - 32), _T("Own position: turn on the preview and drag the overlay with the mouse (best with the game in front)."))
-
-    ; --- which areas
+    PgAdd(AddHint(g, "x" x0 " y" y " w576", _T("Own position: turn on the preview and drag the overlay with the mouse (best with the game in front).")))
     y += 32
-    g.AddText("x" x0 " y" y " w" (W - 32), _T("Areas in the overlay"))
+    PgAdd(g.AddText("x" x0 " y" y " w576", _T("Areas in the overlay")))
     y += 22
     for i, a in ConqAreas {
         col := Mod(i - 1, 3), row := (i - 1) // 3
-        d.areas.Push(AddBtn(g, "x" (x0 + col * 194) " y" (y + row * 34) " w188 h28", a, OvDlgDo.Bind(ConqAreaToggle.Bind(a))))
+        d.areas.Push(PgAdd(AddBtn(g, "x" (x0 + col * 194) " y" (y + row * 34) " w188 h28", a, OvDlgDo.Bind(ConqAreaToggle.Bind(a)))))
     }
     y += ((ConqAreas.Length + 2) // 3) * 34 + 14
+    d.pages.Push(pg)
+
+    ; --- the list of overlays on the left (a new overlay = a new page above + a name here)
+    for i, nm in [_T("In-game overlay"), "Territory War"]
+        d.nav.Push(AddBtn(g, "x16 y" (14 + (i - 1) * 36) " w" navW " h32 Left", "   " nm, OvDlgPage.Bind(i), "btnghost"))
+    sep := g.AddText("x" (16 + navW + 9) " y14 w1 h" (y - 14))
+    Roles[sep.Hwnd] := "skip"
+    sep.Opt("Background" (DarkOn ? "2A2D35" : "D6D6DE"))
     AddBtn(g, "x" (W - 16 - 120) " y" y " w120 h32", _T("Close"), OvDlgClose, "btnprimary")
 
     g.OnEvent("Close", OvDlgClose)
     g.OnEvent("Escape", OvDlgClose)
+    d.page := 0
     OvDlg := d
     OvDlgSync()
     ApplyTheme(g)
+    OvDlgPage(lastPage)
+    OvDlgPage(n, *) {
+        lastPage := n
+        d.page := n
+        for i, cs in d.pages
+            for c in cs
+                c.Visible := (i = n)
+        for i, b in d.nav
+            OvDlgMark(b, i = n, "btnghost")
+    }
     ShowOver(g, "w" W " h" (y + 46))
 }
 
@@ -7138,8 +7159,8 @@ OvDlgSync() {
     }
 }
 
-OvDlgMark(c, on) {
-    role := on ? "btnprimary" : "btn"
+OvDlgMark(c, on, offRole := "btn") {
+    role := on ? "btnprimary" : offRole
     if (Roles.Has(c.Hwnd) && Roles[c.Hwnd] = role)
         return
     Roles[c.Hwnd] := role

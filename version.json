@@ -1,9 +1,9 @@
 {
-  "version": "1.24.6",
+  "version": "1.24.7",
   "url": "https://raw.githubusercontent.com/vavr0s/macro-manager/beta/Macro%20Manager.ahk",
-  "sha256": "d5e6b5513d0c0f8c34a718042f4a93814a2a12509a4c9fcbd4d4cad5fd3b0f21",
-  "notes": "BETA build - for testing.\n- New Overlays button next to the search box: settings of both overlays in one window.\n- The conquest overlay is now called Territory War. You can pick which areas it lists and the time it appears (default 20:55).\n- Every evening the Territory War list starts empty - who holds an area is filled in only from the messages of the game after the start.",
-  "notes_cs": "BETA verze \u2013 k testov\u00e1n\u00ed.\n- Nov\u00e9 tla\u010d\u00edtko Overlaye vedle vyhled\u00e1v\u00e1n\u00ed: nastaven\u00ed obou overlay\u016f v jednom okn\u011b.\n- Overlay dob\u00fdv\u00e1n\u00ed se te\u010f jmenuje Territory War. M\u016f\u017ee\u0161 si vybrat, kter\u00e1 \u00fazem\u00ed ukazuje, a \u010das, kdy se objev\u00ed (v\u00fdchoz\u00ed 20:55).\n- Seznam Territory War za\u010d\u00edn\u00e1 ka\u017ed\u00fd ve\u010der pr\u00e1zdn\u00fd - kdo \u00fazem\u00ed dr\u017e\u00ed, se dopln\u00ed a\u017e z hl\u00e1\u0161ek hry po za\u010d\u00e1tku.",
-  "notes_pl": "Wersja BETA \u2013 do test\u00f3w.\n- Nowy przycisk Nak\u0142adki obok wyszukiwania: ustawienia obu nak\u0142adek w jednym oknie.\n- Nak\u0142adka podboj\u00f3w nazywa si\u0119 teraz Territory War. Mo\u017cesz wybra\u0107, kt\u00f3re obszary pokazuje, i godzin\u0119, o kt\u00f3rej si\u0119 pojawia (domy\u015blnie 20:55).\n- Lista Territory War ka\u017cdego wieczoru zaczyna si\u0119 pusta - kto trzyma obszar, uzupe\u0142nia si\u0119 dopiero z komunikat\u00f3w gry po starcie.",
-  "notes_de": "BETA-Version \u2013 zum Testen.\n- Neue Schaltfl\u00e4che Overlays neben der Suche: Einstellungen beider Overlays in einem Fenster.\n- Das Eroberungs-Overlay hei\u00dft jetzt Territory War. Du kannst w\u00e4hlen, welche Gebiete es zeigt und ab wann es erscheint (Standard 20:55).\n- Die Territory-War-Liste beginnt jeden Abend leer - wer ein Gebiet h\u00e4lt, wird erst nach dem Start aus den Meldungen des Spiels erg\u00e4nzt."
+  "sha256": "f3f2f51cc203ac2d142493e2e969cc3fb5c7baa6f633bae87ea8d147496f5248",
+  "notes": "BETA build - for testing.\n- Overlays window: a list of the overlays on the left, each with its own settings page on the right.",
+  "notes_cs": "BETA verze \u2013 k testov\u00e1n\u00ed.\n- Okno Overlaye: vlevo seznam overlay\u016f, ka\u017ed\u00fd m\u00e1 vpravo svou vlastn\u00ed str\u00e1nku nastaven\u00ed.",
+  "notes_pl": "Wersja BETA \u2013 do test\u00f3w.\n- Okno Nak\u0142adki: po lewej lista nak\u0142adek, ka\u017cda ma po prawej w\u0142asn\u0105 stron\u0119 ustawie\u0144.",
+  "notes_de": "BETA-Version \u2013 zum Testen.\n- Fenster Overlays: links die Liste der Overlays, jedes hat rechts seine eigene Einstellungsseite."
 }
