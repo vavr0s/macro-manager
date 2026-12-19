@@ -216,4 +216,5 @@ OverlaySet(pos, *) {
     OverlayChecks(OvMenu)
     Save()
     OverlayTick()
+    OvDlgSync()
 }

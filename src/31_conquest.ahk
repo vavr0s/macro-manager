@@ -3,7 +3,8 @@
 ; screen (in English); the app reads that with OCR (OcrLines) and starts a 10 minute timer - the area can't be
 ; taken again until it runs out. An area conquered at 21:20 or later stays locked until the end of the war.
 ; The overlay lists all areas: Open / time left / Locked. It is its own window with its own settings (tray menu
-; "Conquest overlay"): on / off, the game (exe) and the corner - nothing to do with the All macros overlay.
+; "Territory War overlay" and the Overlays window): on / off, the game (exe), the corner or own place, the time it
+; appears and which areas it lists - nothing to do with the All macros overlay.
 ; Settings in macros.ini [main]: conquest=0|1, conqapp=TClient.exe, conqpos=tl|tc|tr|bl|br.
 
 
@@ -22,12 +23,12 @@ ConqTick() {
     if !IsSet(ConqGui) || !ConqGui || ConqDragging
         return
     now := ConqNow()
-    if (!IsSet(ConqDay) || ConqDay != A_YYYY A_MM A_DD || now < (ConqStart - ConqShowBefore) * 60) {
-        ConqReset()                                   ; a new evening starts clean
+    if (!IsSet(ConqDay) || ConqDay != A_YYYY A_MM A_DD || now < ConqShowFrom * 60) {
+        ConqReset()                                   ; every evening starts empty: who holds what is known only from the messages
         ConqDay := A_YYYY A_MM A_DD
     }
     inWar := now >= ConqStart * 60 && now < ConqEnd * 60
-    soon := now >= (ConqStart - ConqShowBefore) * 60 && now < ConqStart * 60
+    soon := now >= ConqShowFrom * 60 && now < ConqStart * 60
     rc := (ConqOn && (inWar || soon)) ? ConqTarget() : 0
     if (!rc && ConqPreview)                           ; preview: always visible, over the game or on the desktop
         rc := ConqTarget(true)
@@ -43,7 +44,7 @@ ConqTick() {
     }
     s := A_ScreenDPI / 96
     demo := ConqPreview && !inWar && !soon
-    key := (demo ? "demo" : ConqKey(now)) "|" Lang "|" s
+    key := (demo ? "demo" : ConqKey(now)) "|" Lang "|" s "|" ConqRev
     if (key != lastKey || !IsSet(ConqState) || !ConqState) {
         ConqPaint(s, now, demo)
         lastKey := key
@@ -216,8 +217,12 @@ ConqPaint(s, now, demo := false) {
     DllCall("gdiplus\GdipCreateStringFormat", "Int", 0x1000, "Int", 0, "Ptr*", &fmtL := 0)
     DllCall("gdiplus\GdipCreateStringFormat", "Int", 0x1000, "Int", 0, "Ptr*", &fmtR := 0)
     DllCall("gdiplus\GdipSetStringFormatAlign", "Ptr", fmtR, "Int", 2)          ; right
+    shownAreas := []                                  ; only the areas picked in the settings
+    for i, a in ConqAreas
+        if !ConqHide.Has(a)
+            shownAreas.Push(i)
     pad := Round(10 * s), rowH := Round(18 * s), headH := Round(30 * s)
-    w := Round(250 * s), h := headH + ConqAreas.Length * rowH + pad
+    w := Round(250 * s), h := headH + shownAreas.Length * rowH + pad
     ConqState := LayerNew(w, h)
     gr := GrOn(ConqState.dc)
     DllCall("gdiplus\GdipSetTextRenderingHint", "Ptr", gr, "Int", 4)
@@ -227,13 +232,14 @@ ConqPaint(s, now, demo := false) {
     ch := Round(13 * s)
     DrawCrown(gr, pad, (headH - ch) / 2, ch, 0xFFD0AE6B)
     tx := pad + Round(ch * 1.3478) + Round(7 * s)
-    ConqText(gr, _T("Conquest"), fontH, fmtL, tx, 0, w - tx - pad, headH, 0xFFD0AE6B)
+    ConqText(gr, "Territory War", fontH, fmtL, tx, 0, w - tx - pad, headH, 0xFFD0AE6B)
     right := demo ? _T("Preview") : now < ConqStart * 60 ? _T("starts in {1}", ConqMMSS(ConqStart * 60 - now)) : _T("ends in {1}", ConqMMSS(ConqEnd * 60 - now))
     ConqText(gr, right, font, fmtR, pad, 0, w - 2 * pad, headH, 0xFFA9ADB8)
     FillRoundA(gr, pad, headH - s, w - 2 * pad, s, s, 0x40D0AE6B)
     ; one row per area
-    for i, a in ConqAreas {
-        y := headH + (i - 1) * rowH
+    for row, i in shownAreas {
+        a := ConqAreas[i]
+        y := headH + (row - 1) * rowH
         owner := ConqOwner[i]
         if demo {                                     ; sample rows so the look can be checked any time
             owner := Mod(i, 3) = 0 ? "" : Mod(i, 2) ? "V" : "D"
@@ -270,9 +276,24 @@ ConqText(gr, txt, font, fmt, x, y, w, h, argb) {
     DllCall("gdiplus\GdipDeleteBrush", "Ptr", b)
 }
 
-ConqMMSS(sec) => Format("{}:{:02}", sec // 60, Mod(sec, 60))
+ConqMMSS(sec) => sec >= 3600 ? Format("{}:{:02}:{:02}", sec // 3600, Mod(sec // 60, 60), Mod(sec, 60)) : Format("{}:{:02}", sec // 60, Mod(sec, 60))
 
-; ---- tray menu: Conquest overlay > Show / Game: X... / corners
+; "HH:MM" -> minute of the day (00:00 - 21:00, the start of the war); anything else -> def
+ConqParseTime(t, def) {
+    if !RegExMatch(Trim(t), "^(\d{1,2})[:.](\d{2})$", &m) || m[2] > 59 || m[1] * 60 + m[2] > ConqStart
+        return def
+    return m[1] * 60 + m[2]
+}
+ConqTimeText(min) => Format("{:02}:{:02}", min // 60, Mod(min, 60))
+ConqHideText() {
+    t := ""
+    for a in ConqAreas
+        if ConqHide.Has(a)
+            t .= (t = "" ? "" : "|") a
+    return t
+}
+
+; ---- tray menu: Territory War overlay > Show / Game: X... / corners
 ConqMenu() {
     sub := Menu()
     sub.Add(_T("Show"), ConqToggle)
@@ -284,7 +305,7 @@ ConqMenu() {
         if (p[1] != "off")
             sub.Add(p[2], ConqSetPos.Bind(p[1]))
     sub.Add(_T("Own position (drag the preview)"), ConqOwnPos)
-    A_TrayMenu.Add(_T("Conquest overlay"), sub)
+    A_TrayMenu.Add(_T("Territory War overlay"), sub)
     ConqChecks(sub)
     return sub
 }
@@ -303,6 +324,7 @@ ConqToggle(*) {
     global ConqOn
     ConqOn := !ConqOn
     ConqChecks(ConqMenuObj)
+    OvDlgSync()
     Save()
     ConqTick()
 }
@@ -313,6 +335,7 @@ ConqTogglePreview(*) {
     ConqPreview := !ConqPreview
     try WinSetExStyle(ConqPreview ? "-0x20" : "+0x20", ConqGui.Hwnd)   ; only the preview takes the mouse (to drag it)
     ConqChecks(ConqMenuObj)
+    OvDlgSync()
     ConqTick()
 }
 
@@ -348,6 +371,7 @@ ConqLDown(wParam, lParam, msg, hwnd) {
     ConqPos := "xy"
     ConqDragging := false
     ConqChecks(ConqMenuObj)
+    OvDlgSync()
     Save()
     return 0
 }
@@ -359,6 +383,7 @@ ConqToggleLog(*) {
     global ConqLog
     ConqLog := !ConqLog
     ConqChecks(ConqMenuObj)
+    OvDlgSync()
     Save()
 }
 
@@ -366,6 +391,7 @@ ConqSetPos(pos, *) {
     global ConqPos
     ConqPos := pos
     ConqChecks(ConqMenuObj)
+    OvDlgSync()
     Save()
     ConqTick()
 }
@@ -379,4 +405,5 @@ ConqPickApp(*) {
     ConqApp := exe
     ConqMenuObj.Rename(old, _T("Game: {1}", ConqApp))
     Save()
+    OvDlgSync()
 }

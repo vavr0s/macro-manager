@@ -1,14 +1,22 @@
 {
   "en": [
-    "Conquest overlay: Own position (drag the preview) - the overlay can be placed anywhere by dragging it with the mouse while the preview is on. The place is kept relative to the game window."
+    "New Overlays button next to the search box: settings of both overlays in one window.",
+    "The conquest overlay is now called Territory War. You can pick which areas it lists and the time it appears (default 20:55).",
+    "Every evening the Territory War list starts empty - who holds an area is filled in only from the messages of the game after the start."
   ],
   "cs": [
-    "Overlay dobývání: Vlastní pozice (přetáhni náhled) – overlay jde myší přetáhnout kamkoli, dokud je zapnutý náhled. Pozice se drží vůči oknu hry."
+    "Nové tlačítko Overlaye vedle vyhledávání: nastavení obou overlayů v jednom okně.",
+    "Overlay dobývání se teď jmenuje Territory War. Můžeš si vybrat, která území ukazuje, a čas, kdy se objeví (výchozí 20:55).",
+    "Seznam Territory War začíná každý večer prázdný - kdo území drží, se doplní až z hlášek hry po začátku."
   ],
   "pl": [
-    "Nakładka podbojów: Własna pozycja (przeciągnij podgląd) – nakładkę można przeciągnąć myszą w dowolne miejsce, gdy podgląd jest włączony. Pozycja jest liczona względem okna gry."
+    "Nowy przycisk Nakładki obok wyszukiwania: ustawienia obu nakładek w jednym oknie.",
+    "Nakładka podbojów nazywa się teraz Territory War. Możesz wybrać, które obszary pokazuje, i godzinę, o której się pojawia (domyślnie 20:55).",
+    "Lista Territory War każdego wieczoru zaczyna się pusta - kto trzyma obszar, uzupełnia się dopiero z komunikatów gry po starcie."
   ],
   "de": [
-    "Eroberungs-Overlay: Eigene Position (Vorschau ziehen) – das Overlay lässt sich bei eingeschalteter Vorschau mit der Maus beliebig platzieren. Die Position gilt relativ zum Spielfenster."
+    "Neue Schaltfläche Overlays neben der Suche: Einstellungen beider Overlays in einem Fenster.",
+    "Das Eroberungs-Overlay heißt jetzt Territory War. Du kannst wählen, welche Gebiete es zeigt und ab wann es erscheint (Standard 20:55).",
+    "Die Territory-War-Liste beginnt jeden Abend leer - wer ein Gebiet hält, wird erst nach dem Start aus den Meldungen des Spiels ergänzt."
   ]
 }

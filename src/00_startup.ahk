@@ -125,7 +125,10 @@ ConqAreas := ["Mosud Spy Camp", "Teiyon Kaos Abbey", "Land of Fire", "Wanderer's
     , "Spirit Sanctuary", "Lost Fort", "Village of Lumberjacks", "Small Village", "Jungle Fort", "Hunters' Encampment", "Jullulia"]
 ConqStart := 21 * 60, ConqEnd := 21 * 60 + 30, ConqLockAt := 21 * 60 + 20   ; minutes of the day
 ConqCooldown := 600                    ; seconds after a conquest until the area opens again
-ConqShowBefore := 5                    ; the overlay appears this many minutes before the war (countdown to 21:00)
+ConqShowFrom := 20 * 60 + 55          ; minute of the day the overlay appears (countdown to 21:00); macros.ini conqfrom=HH:MM
+ConqHide := Map()                      ; areas left out of the overlay (name -> true); macros.ini conqhide=name|name
+ConqRev := 0                           ; bumped when the look settings change (repaint)
+OvDlg := 0                             ; the Overlays settings window while open
 Registered := []
 Populating := false
 HoverHwnd := 0
@@ -233,6 +236,7 @@ eSearch := Main.AddEdit("x10 y92 w300 h26")
 eSearch.OnEvent("Change", (*) => Refresh())
 SendMessage(0x1501, 1, StrPtr(_T("Search (name, key or application)")), eSearch)     ; EM_SETCUEBANNER: grey hint text
 bClear := AddBtn(Main, "x314 y92 w28 h26", Chr(0xD7), (*) => ClearSearch(), "btn")
+bOverlays := AddBtn(Main, "x484 y92 w168 h26", _T("Overlays"), OverlaySettings)   ; settings of both overlays
 bLib := AddBtn(Main, "x660 y92 w170 h26", _T("Macro Hub") "  " Chr(0x25B8), ToggleLibrary)    ; shared macros (panel on the right)
 hdrNames := [_T("Name"), _T("Key"), _T("Application"), _T("Type"), _T("Share")]
 hdrW := [270, 150, 190, 130, 80]

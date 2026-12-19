@@ -99,7 +99,7 @@ DiscordInvite := "NJUn6AmBSH"    ; ComboCrown community server (help banner: sup
 SwOffFile := AssetsDir "\switch_off.png"
 SwOnFile := AssetsDir "\switch_on.png"
 AssetVersion := "b12"    ; bump when the embedded logo/icon change
-AppVersion := "1.24.5"     ; bump on every release (must match version.json in the GitHub repo)
+AppVersion := "1.24.6"     ; bump on every release (must match version.json in the GitHub repo)
 UpdAvail := false       ; a newer version exists (icon in the banner turns green)
 UpdInfo := Map()
 UpdRepo := "vavr0s/macro-manager"
@@ -109,9 +109,9 @@ UpdEtag := ""            ; GitHub API answers "not modified" for free when nothi
 UpdBody := ""
 ; release notes of THIS version, shown in Help (English + translations below; written by tools/set_notes.py from
 ; tools/notes.json). No double quotes here.
-ReleaseNotes := "BETA build - for testing.`n- Conquest overlay: Own position (drag the preview) - the overlay can be placed anywhere by dragging it with the mouse while the preview is on. The place is kept relative to the game window."
+ReleaseNotes := "BETA build - for testing.`n- New Overlays button next to the search box: settings of both overlays in one window.`n- The conquest overlay is now called Territory War. You can pick which areas it lists and the time it appears (default 20:55).`n- Every evening the Territory War list starts empty - who holds an area is filled in only from the messages of the game after the start."
 ; the same notes in the other languages (keep this on one line - tools/set_notes.py rewrites it)
-ReleaseNotesL := Map("cs", "BETA verze – k testování.`n- Overlay dobývání: Vlastní pozice (přetáhni náhled) – overlay jde myší přetáhnout kamkoli, dokud je zapnutý náhled. Pozice se drží vůči oknu hry.", "pl", "Wersja BETA – do testów.`n- Nakładka podbojów: Własna pozycja (przeciągnij podgląd) – nakładkę można przeciągnąć myszą w dowolne miejsce, gdy podgląd jest włączony. Pozycja jest liczona względem okna gry.", "de", "BETA-Version – zum Testen.`n- Eroberungs-Overlay: Eigene Position (Vorschau ziehen) – das Overlay lässt sich bei eingeschalteter Vorschau mit der Maus beliebig platzieren. Die Position gilt relativ zum Spielfenster.")
+ReleaseNotesL := Map("cs", "BETA verze – k testování.`n- Nové tlačítko Overlaye vedle vyhledávání: nastavení obou overlayů v jednom okně.`n- Overlay dobývání se teď jmenuje Territory War. Můžeš si vybrat, která území ukazuje, a čas, kdy se objeví (výchozí 20:55).`n- Seznam Territory War začíná každý večer prázdný - kdo území drží, se doplní až z hlášek hry po začátku.", "pl", "Wersja BETA – do testów.`n- Nowy przycisk Nakładki obok wyszukiwania: ustawienia obu nakładek w jednym oknie.`n- Nakładka podbojów nazywa się teraz Territory War. Możesz wybrać, które obszary pokazuje, i godzinę, o której się pojawia (domyślnie 20:55).`n- Lista Territory War każdego wieczoru zaczyna się pusta - kto trzyma obszar, uzupełnia się dopiero z komunikatów gry po starcie.", "de", "BETA-Version – zum Testen.`n- Neue Schaltfläche Overlays neben der Suche: Einstellungen beider Overlays in einem Fenster.`n- Das Eroberungs-Overlay heißt jetzt Territory War. Du kannst wählen, welche Gebiete es zeigt und ab wann es erscheint (Standard 20:55).`n- Die Territory-War-Liste beginnt jeden Abend leer - wer ein Gebiet hält, wird erst nach dem Start aus den Meldungen des Spiels ergänzt.")
 SeenVer := AppVersion   ; last version whose release notes the user has opened (! shown while different)
 AutoUpd := true         ; check for updates when the app starts
 Macros := []
@@ -126,7 +126,10 @@ ConqAreas := ["Mosud Spy Camp", "Teiyon Kaos Abbey", "Land of Fire", "Wanderer's
     , "Spirit Sanctuary", "Lost Fort", "Village of Lumberjacks", "Small Village", "Jungle Fort", "Hunters' Encampment", "Jullulia"]
 ConqStart := 21 * 60, ConqEnd := 21 * 60 + 30, ConqLockAt := 21 * 60 + 20   ; minutes of the day
 ConqCooldown := 600                    ; seconds after a conquest until the area opens again
-ConqShowBefore := 5                    ; the overlay appears this many minutes before the war (countdown to 21:00)
+ConqShowFrom := 20 * 60 + 55          ; minute of the day the overlay appears (countdown to 21:00); macros.ini conqfrom=HH:MM
+ConqHide := Map()                      ; areas left out of the overlay (name -> true); macros.ini conqhide=name|name
+ConqRev := 0                           ; bumped when the look settings change (repaint)
+OvDlg := 0                             ; the Overlays settings window while open
 Registered := []
 Populating := false
 HoverHwnd := 0
@@ -237,6 +240,7 @@ eSearch := Main.AddEdit("x10 y92 w300 h26")
 eSearch.OnEvent("Change", (*) => Refresh())
 SendMessage(0x1501, 1, StrPtr(_T("Search (name, key or application)")), eSearch)     ; EM_SETCUEBANNER: grey hint text
 bClear := AddBtn(Main, "x314 y92 w28 h26", Chr(0xD7), (*) => ClearSearch(), "btn")
+bOverlays := AddBtn(Main, "x484 y92 w168 h26", _T("Overlays"), OverlaySettings)   ; settings of both overlays
 bLib := AddBtn(Main, "x660 y92 w170 h26", _T("Macro Hub") "  " Chr(0x25B8), ToggleLibrary)    ; shared macros (panel on the right)
 hdrNames := [_T("Name"), _T("Key"), _T("Application"), _T("Type"), _T("Share")]
 hdrW := [270, 150, 190, 130, 80]
@@ -1843,7 +1847,7 @@ PressOf(m) {
 PressShort(p) => p = "tap" ? _T("tap") : (p = "double" ? "2×" : (p = "hold" ? _T("hold") : ""))     ; in the list
 
 Load() {
-    global MasterOn, DarkOn, MasterKey, Profiles, CurProfile, AutoUpd, SeenVer, HoldMs, DblMs, LibId, LibAuthor, LibGame, OverlayPos, ConqOn, ConqApp, ConqPos, ConqLog, ConqPX, ConqPY
+    global MasterOn, DarkOn, MasterKey, Profiles, CurProfile, AutoUpd, SeenVer, HoldMs, DblMs, LibId, LibAuthor, LibGame, OverlayPos, ConqOn, ConqApp, ConqPos, ConqLog, ConqPX, ConqPY, ConqShowFrom, ConqHide
     if (!FileExist(IniFile) && FileExist(IniFile ".bak"))
         try FileCopy(IniFile ".bak", IniFile)       ; saving was interrupted: take the last good copy
     if !FileExist(IniFile) {
@@ -1862,6 +1866,11 @@ Load() {
     ConqApp := Get("main", "conqapp", "TClient.exe")
     ConqPos := Get("main", "conqpos", "tl")
     ConqLog := Get("main", "conqlog", "0") = "1"
+    ConqShowFrom := ConqParseTime(Get("main", "conqfrom", "20:55"), 20 * 60 + 55)
+    ConqHide := Map()
+    for a in StrSplit(Get("main", "conqhide", ""), "|")
+        if (a != "")
+            ConqHide[a] := true
     ConqPX := ConqFrac(Get("main", "conqx", "0")), ConqPY := ConqFrac(Get("main", "conqy", "0"))
     if !(ConqPos ~= "^(tl|tc|tr|bl|br|xy)$")
         ConqPos := "tl"
@@ -1935,7 +1944,7 @@ Save() {
     t .= "dark=" (DarkOn ? 1 : 0) "`r`n"
     t .= "autoupdate=" (AutoUpd ? 1 : 0) "`r`n"
     t .= "overlay=" OverlayPos "`r`n"
-    t .= "conquest=" (ConqOn ? 1 : 0) "`r`nconqapp=" ConqApp "`r`nconqpos=" ConqPos "`r`nconqlog=" (ConqLog ? 1 : 0) "`r`nconqx=" ConqPX "`r`nconqy=" ConqPY "`r`n"
+    t .= "conquest=" (ConqOn ? 1 : 0) "`r`nconqapp=" ConqApp "`r`nconqpos=" ConqPos "`r`nconqlog=" (ConqLog ? 1 : 0) "`r`nconqx=" ConqPX "`r`nconqy=" ConqPY "`r`nconqfrom=" ConqTimeText(ConqShowFrom) "`r`nconqhide=" ConqHideText() "`r`n"
     t .= "seenver=" SeenVer "`r`n"
     t .= "masterkey=" MasterKey "`r`n"
     t .= "holdms=" HoldMs "`r`n"
@@ -4434,8 +4443,8 @@ HelpTopics() {
     t["Updates"] := _TL("hlp_updates", "The arrow icon in the banner (next to the profile button) shows whether a new version exists: grey = you are up to date, green = a new version is available. Hover it for details.`n`nThe app checks a few seconds after it starts (can be turned off in the tray menu: Check for updates at start). Click the icon at any time to check again. Nothing is installed until you click the green icon and confirm.`n`nWhen you update, the app downloads the new file, checks its checksum, keeps the old one as Macro Manager.ahk.bak and restarts. Your macros, profiles and settings are stored separately in the config folder and stay exactly as they are.`n`nIf something goes wrong, close the app, delete Macro Manager.ahk and rename Macro Manager.ahk.bak back to Macro Manager.ahk.`n`nThe update needs internet access (Macro Hub server or github.com).")
     order.Push("Macro Hub")
     t["Macro Hub"] := _TL("hlp_hub", "Macro Hub (the button next to the search box) shows macros shared by players. It opens as a panel on the side of the main window.`n`n- Players' macros: macros of other players. My macros: the macros you shared, with their ratings and downloads.`n- Search with words from the name, the game or the author: every word must match. 4story finds all 4Story macros, 4story war only the warrior ones.`n- The game button filters one game, the sort button sorts by Top rated, Newest or Most downloaded.`n- Every macro shows its average rating in stars (1 = worst, 5 = best) with the number of ratings in brackets, its author, its game, its trigger key and how many times it was downloaded. A gold tick marks macros checked by the moderator - they come first.`n- The box under the list shows the description and what the macro does (keys, delays, sequence) - before you download it.`n- Download (or a double-click) adds the macro to the current profile, switched off. Check its key and application, then tick it.`n- Rate gives 1 to 5 stars - one rating per installation, you can change it later. Your own macros can't be rated.`n- Report sends a macro to be checked, for example a farm / AFK macro, which is not allowed. After several reports it is hidden.`n- Delete (My macros) removes a macro you shared from Macro Hub; your own copy in the list stays.`n`nSharing: click the share icon at the end of a row in the main list, then fill in the name, the game, a description and your nickname. The icon turns gold once the macro is shared. Macros downloaded from Macro Hub show a download arrow instead and can be shared only after you change them.`n`nUpdates: when you change a macro you shared, the app asks whether to update it in Macro Hub - its ratings and downloads stay (until then its icon has a dot; click it to update). When the author updates a macro you downloaded, a notice appears and its arrow in the list turns green: click it to see what changed and take the new version or keep yours. Shared: keys, delays, Run and Press settings and the application. Not shared: the toggle key and your profiles. Script macros can't be shared.`n`nMacro Hub needs internet access. Nobody can see who rated or reported a macro. To recognise macros you downloaded with an older version, the app sends Macro Hub once what they do (keys, delays, sequence - not their names); nothing of it is stored.")
-    order.Push("Conquest overlay")
-    t["Conquest overlay"] := _TL("hlp_conquest", "For the 4Story territory war (every day 21:00 - 21:30). A panel over the game lists all occupied areas: Open, the time until an area can be taken again, or Locked.`n`n- When an area is conquered, the game says so on the screen. The app reads that text (Windows text recognition, like a screenshot - the game is not touched) and starts a 10 minute timer for that area.`n- An area conquered at 21:20 or later stays Locked until the end of the war.`n- The panel appears 5 minutes before the war (time to the start) and only while the game is in front.`n`nRight-click the tray icon > Conquest overlay: Show turns it on or off, Game picks the game program (TClient.exe), and the corner sets where it sits. It is separate from the All macros overlay.`nGames in exclusive full screen hide it - use windowed or borderless mode.")
+    order.Push("Territory War overlay")
+    t["Territory War overlay"] := _TL("hlp_conquest", "For the 4Story territory war (every day 21:00 - 21:30). A panel over the game lists the areas: Open, the time until an area can be taken again, or Locked, and who holds it (V = Valorian, D = Derion).`n`n- When an area is conquered, the game says so on the screen. The app reads that text (Windows text recognition, like a screenshot - the game is not touched) and starts a 10 minute timer for that area.`n- An area conquered at 21:20 or later stays Locked until the end of the war.`n- Every evening the list starts empty - who holds an area is known only once the game reports its conquest.`n- The panel appears at the time you set (default 20:55, countdown to the start) and only while the game is in front.`n`nSettings: the Overlays button next to the search box (or right-click the tray icon > Territory War overlay) - on / off, the game program (TClient.exe), the time it appears, a corner or your own place (turn on the preview and drag it), and which areas it lists. It is separate from the All macros overlay.`nGames in exclusive full screen hide it - use windowed or borderless mode.")
     order.Push("Tips and problems")
     t["Tips and problems"] := _TL("hlp_tips", "- The game does nothing: try raising the delays, make sure Only in app matches the game (use Select), and keep the app as administrator.`n- Character runs in one direction: keep direction pairs in Directions (a,d) and the delay between cycles small but not 0.`n- A macro does not start: check that it is ticked, All macros is on, it is in the current profile and the trigger key is set (not undefined).`n- Two macros with the same trigger key: only one of them works - use different keys, different profiles or different Press modes (short tap / double tap / long press).`n- Macros made before Exact delays existed keep their old timing. If you switch Exact delays on for one of them, it may play faster - then raise its delays a little.`n- Stuck key after an abort: press and release it once; the app releases keys it pressed when the macro stops.`n- Settings and scripts live in the config folder next to the app.")
     return [order, t]
@@ -6396,6 +6405,7 @@ OverlaySet(pos, *) {
     OverlayChecks(OvMenu)
     Save()
     OverlayTick()
+    OvDlgSync()
 }
 
 ; ============ text on the screen (Windows OCR) ============
@@ -6592,7 +6602,8 @@ OcrSave(bits, W, H, file) {
 ; screen (in English); the app reads that with OCR (OcrLines) and starts a 10 minute timer - the area can't be
 ; taken again until it runs out. An area conquered at 21:20 or later stays locked until the end of the war.
 ; The overlay lists all areas: Open / time left / Locked. It is its own window with its own settings (tray menu
-; "Conquest overlay"): on / off, the game (exe) and the corner - nothing to do with the All macros overlay.
+; "Territory War overlay" and the Overlays window): on / off, the game (exe), the corner or own place, the time it
+; appears and which areas it lists - nothing to do with the All macros overlay.
 ; Settings in macros.ini [main]: conquest=0|1, conqapp=TClient.exe, conqpos=tl|tc|tr|bl|br.
 
 
@@ -6611,12 +6622,12 @@ ConqTick() {
     if !IsSet(ConqGui) || !ConqGui || ConqDragging
         return
     now := ConqNow()
-    if (!IsSet(ConqDay) || ConqDay != A_YYYY A_MM A_DD || now < (ConqStart - ConqShowBefore) * 60) {
-        ConqReset()                                   ; a new evening starts clean
+    if (!IsSet(ConqDay) || ConqDay != A_YYYY A_MM A_DD || now < ConqShowFrom * 60) {
+        ConqReset()                                   ; every evening starts empty: who holds what is known only from the messages
         ConqDay := A_YYYY A_MM A_DD
     }
     inWar := now >= ConqStart * 60 && now < ConqEnd * 60
-    soon := now >= (ConqStart - ConqShowBefore) * 60 && now < ConqStart * 60
+    soon := now >= ConqShowFrom * 60 && now < ConqStart * 60
     rc := (ConqOn && (inWar || soon)) ? ConqTarget() : 0
     if (!rc && ConqPreview)                           ; preview: always visible, over the game or on the desktop
         rc := ConqTarget(true)
@@ -6632,7 +6643,7 @@ ConqTick() {
     }
     s := A_ScreenDPI / 96
     demo := ConqPreview && !inWar && !soon
-    key := (demo ? "demo" : ConqKey(now)) "|" Lang "|" s
+    key := (demo ? "demo" : ConqKey(now)) "|" Lang "|" s "|" ConqRev
     if (key != lastKey || !IsSet(ConqState) || !ConqState) {
         ConqPaint(s, now, demo)
         lastKey := key
@@ -6805,8 +6816,12 @@ ConqPaint(s, now, demo := false) {
     DllCall("gdiplus\GdipCreateStringFormat", "Int", 0x1000, "Int", 0, "Ptr*", &fmtL := 0)
     DllCall("gdiplus\GdipCreateStringFormat", "Int", 0x1000, "Int", 0, "Ptr*", &fmtR := 0)
     DllCall("gdiplus\GdipSetStringFormatAlign", "Ptr", fmtR, "Int", 2)          ; right
+    shownAreas := []                                  ; only the areas picked in the settings
+    for i, a in ConqAreas
+        if !ConqHide.Has(a)
+            shownAreas.Push(i)
     pad := Round(10 * s), rowH := Round(18 * s), headH := Round(30 * s)
-    w := Round(250 * s), h := headH + ConqAreas.Length * rowH + pad
+    w := Round(250 * s), h := headH + shownAreas.Length * rowH + pad
     ConqState := LayerNew(w, h)
     gr := GrOn(ConqState.dc)
     DllCall("gdiplus\GdipSetTextRenderingHint", "Ptr", gr, "Int", 4)
@@ -6816,13 +6831,14 @@ ConqPaint(s, now, demo := false) {
     ch := Round(13 * s)
     DrawCrown(gr, pad, (headH - ch) / 2, ch, 0xFFD0AE6B)
     tx := pad + Round(ch * 1.3478) + Round(7 * s)
-    ConqText(gr, _T("Conquest"), fontH, fmtL, tx, 0, w - tx - pad, headH, 0xFFD0AE6B)
+    ConqText(gr, "Territory War", fontH, fmtL, tx, 0, w - tx - pad, headH, 0xFFD0AE6B)
     right := demo ? _T("Preview") : now < ConqStart * 60 ? _T("starts in {1}", ConqMMSS(ConqStart * 60 - now)) : _T("ends in {1}", ConqMMSS(ConqEnd * 60 - now))
     ConqText(gr, right, font, fmtR, pad, 0, w - 2 * pad, headH, 0xFFA9ADB8)
     FillRoundA(gr, pad, headH - s, w - 2 * pad, s, s, 0x40D0AE6B)
     ; one row per area
-    for i, a in ConqAreas {
-        y := headH + (i - 1) * rowH
+    for row, i in shownAreas {
+        a := ConqAreas[i]
+        y := headH + (row - 1) * rowH
         owner := ConqOwner[i]
         if demo {                                     ; sample rows so the look can be checked any time
             owner := Mod(i, 3) = 0 ? "" : Mod(i, 2) ? "V" : "D"
@@ -6859,9 +6875,24 @@ ConqText(gr, txt, font, fmt, x, y, w, h, argb) {
     DllCall("gdiplus\GdipDeleteBrush", "Ptr", b)
 }
 
-ConqMMSS(sec) => Format("{}:{:02}", sec // 60, Mod(sec, 60))
+ConqMMSS(sec) => sec >= 3600 ? Format("{}:{:02}:{:02}", sec // 3600, Mod(sec // 60, 60), Mod(sec, 60)) : Format("{}:{:02}", sec // 60, Mod(sec, 60))
 
-; ---- tray menu: Conquest overlay > Show / Game: X... / corners
+; "HH:MM" -> minute of the day (00:00 - 21:00, the start of the war); anything else -> def
+ConqParseTime(t, def) {
+    if !RegExMatch(Trim(t), "^(\d{1,2})[:.](\d{2})$", &m) || m[2] > 59 || m[1] * 60 + m[2] > ConqStart
+        return def
+    return m[1] * 60 + m[2]
+}
+ConqTimeText(min) => Format("{:02}:{:02}", min // 60, Mod(min, 60))
+ConqHideText() {
+    t := ""
+    for a in ConqAreas
+        if ConqHide.Has(a)
+            t .= (t = "" ? "" : "|") a
+    return t
+}
+
+; ---- tray menu: Territory War overlay > Show / Game: X... / corners
 ConqMenu() {
     sub := Menu()
     sub.Add(_T("Show"), ConqToggle)
@@ -6873,7 +6904,7 @@ ConqMenu() {
         if (p[1] != "off")
             sub.Add(p[2], ConqSetPos.Bind(p[1]))
     sub.Add(_T("Own position (drag the preview)"), ConqOwnPos)
-    A_TrayMenu.Add(_T("Conquest overlay"), sub)
+    A_TrayMenu.Add(_T("Territory War overlay"), sub)
     ConqChecks(sub)
     return sub
 }
@@ -6892,6 +6923,7 @@ ConqToggle(*) {
     global ConqOn
     ConqOn := !ConqOn
     ConqChecks(ConqMenuObj)
+    OvDlgSync()
     Save()
     ConqTick()
 }
@@ -6902,6 +6934,7 @@ ConqTogglePreview(*) {
     ConqPreview := !ConqPreview
     try WinSetExStyle(ConqPreview ? "-0x20" : "+0x20", ConqGui.Hwnd)   ; only the preview takes the mouse (to drag it)
     ConqChecks(ConqMenuObj)
+    OvDlgSync()
     ConqTick()
 }
 
@@ -6937,6 +6970,7 @@ ConqLDown(wParam, lParam, msg, hwnd) {
     ConqPos := "xy"
     ConqDragging := false
     ConqChecks(ConqMenuObj)
+    OvDlgSync()
     Save()
     return 0
 }
@@ -6948,6 +6982,7 @@ ConqToggleLog(*) {
     global ConqLog
     ConqLog := !ConqLog
     ConqChecks(ConqMenuObj)
+    OvDlgSync()
     Save()
 }
 
@@ -6955,6 +6990,7 @@ ConqSetPos(pos, *) {
     global ConqPos
     ConqPos := pos
     ConqChecks(ConqMenuObj)
+    OvDlgSync()
     Save()
     ConqTick()
 }
@@ -6968,6 +7004,146 @@ ConqPickApp(*) {
     ConqApp := exe
     ConqMenuObj.Rename(old, _T("Game: {1}", ConqApp))
     Save()
+    OvDlgSync()
+}
+
+; ============ Overlays: settings window of both overlays (button next to the search box) ============
+; Everything applies at once (same as the tray menu items, which stay too); the window only shows the state.
+; Toggle buttons: gold = on.
+
+OverlaySettings(*) {
+    global OvDlg
+    if (OvDlg && WinExist("ahk_id " OvDlg.g.Hwnd)) {
+        WinActivate("ahk_id " OvDlg.g.Hwnd)
+        return
+    }
+    g := Gui("+Owner" Main.Hwnd " +ToolWindow", _T("Overlays"))
+    g.SetFont("s9", "Segoe UI")
+    d := {g: g, ov: Map(), pos: Map(), areas: []}
+    W := 610, x0 := 16
+
+    ; --- All macros overlay
+    g.SetFont("s10 bold")
+    g.AddText("x" x0 " y14 w" (W - 32), _T("In-game overlay"))
+    g.SetFont("s9 norm")
+    AddHint(g, "x" x0 " y+2 w" (W - 32), _T("A small bar over the game: is All macros on or off."))
+    y := 64, x := x0
+    for p in OverlayPlaces() {
+        d.ov[p[1]] := AddBtn(g, "x" x " y" y " w90 h28", p[2], OvDlgDo.Bind(OverlaySet.Bind(p[1])))
+        x += 96
+    }
+
+    ; --- Territory War overlay
+    y += 50
+    g.SetFont("s10 bold")
+    g.AddText("x" x0 " y" y " w" (W - 32), "Territory War")
+    g.SetFont("s9 norm")
+    AddHint(g, "x" x0 " y+2 w" (W - 32), _T("4Story, every day 21:00 - 21:30. The areas start empty every evening and fill in from the messages of the game."))
+    y += 50
+    d.show := AddBtn(g, "x" x0 " y" y " w90 h28", _T("Show"), OvDlgDo.Bind(ConqToggle))
+    d.app := AddBtn(g, "x" (x0 + 96) " y" y " w186 h28", "", OvDlgDo.Bind(ConqPickApp))
+    g.AddText("x" (x0 + 300) " y" y " w110 h28 +0x200 Right", _T("Show from") "  ")
+    d.from := g.AddEdit("x" (x0 + 414) " y" (y + 1) " w64 h26 Center", ConqTimeText(ConqShowFrom))
+    d.from.OnEvent("Change", OvDlgFrom)
+    d.fromHint := AddHint(g, "x" (x0 + 484) " y" y " w95 h28 +0x200", _T("at most 21:00"))
+    y += 38, x := x0
+    for p in OverlayPlaces()
+        if (p[1] != "off") {
+            d.pos[p[1]] := AddBtn(g, "x" x " y" y " w90 h28", p[2], OvDlgDo.Bind(ConqSetPos.Bind(p[1])))
+            x += 96
+        }
+    d.pos["xy"] := AddBtn(g, "x" x " y" y " w90 h28", _T("Own position"), OvDlgDo.Bind(ConqOwnPos))
+    y += 34
+    d.prev := AddBtn(g, "x" x0 " y" y " w282 h28", _T("Preview (until restart)"), OvDlgDo.Bind(ConqTogglePreview))
+    d.log := AddBtn(g, "x" (x0 + 288) " y" y " w282 h28", _T("Log what is read (for support)"), OvDlgDo.Bind(ConqToggleLog))
+    y += 34
+    AddHint(g, "x" x0 " y" y " w" (W - 32), _T("Own position: turn on the preview and drag the overlay with the mouse (best with the game in front)."))
+
+    ; --- which areas
+    y += 32
+    g.AddText("x" x0 " y" y " w" (W - 32), _T("Areas in the overlay"))
+    y += 22
+    for i, a in ConqAreas {
+        col := Mod(i - 1, 3), row := (i - 1) // 3
+        d.areas.Push(AddBtn(g, "x" (x0 + col * 194) " y" (y + row * 34) " w188 h28", a, OvDlgDo.Bind(ConqAreaToggle.Bind(a))))
+    }
+    y += ((ConqAreas.Length + 2) // 3) * 34 + 14
+    AddBtn(g, "x" (W - 16 - 120) " y" y " w120 h32", _T("Close"), OvDlgClose, "btnprimary")
+
+    g.OnEvent("Close", OvDlgClose)
+    g.OnEvent("Escape", OvDlgClose)
+    OvDlg := d
+    OvDlgSync()
+    ApplyTheme(g)
+    ShowOver(g, "w" W " h" (y + 46))
+}
+
+; runs a setting, then shows the new state
+OvDlgDo(fn, *) {
+    fn()
+    OvDlgSync()
+}
+
+OvDlgClose(*) {
+    global OvDlg
+    if !OvDlg
+        return
+    g := OvDlg.g
+    OvDlg := 0
+    try g.Destroy()
+}
+
+; the time the overlay appears: applied as soon as it is a valid HH:MM (at most the start of the war)
+OvDlgFrom(ctl, *) {
+    global ConqShowFrom, ConqRev
+    t := ConqParseTime(ctl.Value, -1)
+    try OvDlg.fromHint.SetFont(t < 0 ? "cE06C75" : "c" (DarkOn ? "A9ADB8" : "6A6A74"))
+    if (t < 0 || t = ConqShowFrom)
+        return
+    ConqShowFrom := t
+    ConqRev++
+    Save()
+    ConqTick()
+}
+
+; an area in / out of the overlay
+ConqAreaToggle(a, *) {
+    global ConqRev
+    if ConqHide.Has(a)
+        ConqHide.Delete(a)
+    else
+        ConqHide[a] := true
+    ConqRev++
+    Save()
+    ConqTick()
+}
+
+; gold = on, for every toggle in the window (also after a change from the tray menu)
+OvDlgSync() {
+    if !OvDlg
+        return
+    d := OvDlg
+    try {
+        for k, c in d.ov
+            OvDlgMark(c, k = OverlayPos)
+        OvDlgMark(d.show, ConqOn)
+        d.app.Text := _T("Game: {1}", ConqApp)
+        PaintBtn(d.app.Hwnd, false)
+        for k, c in d.pos
+            OvDlgMark(c, k = ConqPos)
+        OvDlgMark(d.prev, ConqPreview)
+        OvDlgMark(d.log, ConqLog)
+        for i, c in d.areas
+            OvDlgMark(c, !ConqHide.Has(ConqAreas[i]))
+    }
+}
+
+OvDlgMark(c, on) {
+    role := on ? "btnprimary" : "btn"
+    if (Roles.Has(c.Hwnd) && Roles[c.Hwnd] = role)
+        return
+    Roles[c.Hwnd] := role
+    PaintBtn(c.Hwnd, false)
 }
 
 ; ============ embedded images (base64, written to config\assets by EnsureAssets) ============
@@ -7916,6 +8092,7 @@ TrCs() {
     m["Dark mode"] := "Tmavý režim"
     m["All macros"] := "Všechna makra"
     m["Search (name, key or application)"] := "Hledat (název, klávesa nebo aplikace)"
+    m["Overlays"] := "Overlaye"
     m["Macro Hub"] := "Macro Hub"
     m["Name"] := "Název"
     m["Key"] := "Klávesa"
@@ -8115,7 +8292,7 @@ TrCs() {
     m["hlp_order"] := "Nahoru / Dolů mění pořadí v seznamu. Kliknutím na záhlaví sloupce se seznam seřadí (dalším kliknutím se pořadí obrátí).`n`nExportovat... uloží vybrané makro jako samostatný soubor .ahk pro AutoHotkey v2, který běží i sám (požádá o práva správce).`nImportovat... načte jeden nebo více souborů .ahk (nebo je stačí přetáhnout do hlavního okna). Makro můžeš také přetáhnout ze seznamu na plochu / do složky / do okna chatu a exportovat ho tak jako soubor .ahk. Makro se pojmenuje podle souboru; soubory vytvořené aplikací ComboCrown se vrátí jako upravitelná makra, ostatní skripty se stanou skriptovými makry. Importy jdou do aktuálního profilu a začínají vypnuté.`nExportovat vše... zapíše všechna makra do složky, každé do jednoho souboru.`n`nZáloha... (vedle Odinstalovat) uloží všechno – makra, profily, nastavení i soubory skriptů – do jednoho souboru .mmbackup a obnoví ho na novém PC nebo po přeinstalaci. Soubor zálohy můžeš také přetáhnout do okna. Před obnovou se současný stav uloží jako config\backup-before-restore.mmbackup.`n`nOdinstalovat smaže celou složku aplikace včetně všech maker a nastavení. Nejdřív nabídne export všech maker."
     m["hlp_updates"] := "Ikona šipky v horní liště (vedle tlačítka profilu) ukazuje, jestli existuje nová verze: šedá = máš aktuální verzi, zelená = je dostupná nová verze. Po najetí myší uvidíš podrobnosti.`n`nAplikace kontroluje několik sekund po spuštění (lze vypnout v nabídce v oznamovací oblasti: Kontrolovat aktualizace při spuštění). Kliknutím na ikonu můžeš kdykoli zkontrolovat znovu. Nic se nenainstaluje, dokud neklikneš na zelenou ikonu a nepotvrdíš.`n`nPři aktualizaci aplikace stáhne nový soubor, zkontroluje jeho kontrolní součet, starý ponechá jako Macro Manager.ahk.bak a restartuje se. Tvoje makra, profily a nastavení jsou uložené zvlášť ve složce config a zůstanou přesně tak, jak jsou.`n`nKdyž se něco pokazí, zavři aplikaci, smaž Macro Manager.ahk a přejmenuj Macro Manager.ahk.bak zpět na Macro Manager.ahk.`n`nAktualizace potřebuje přístup k internetu (server Macro Hubu nebo github.com)."
     m["hlp_hub"] := "Macro Hub (tlačítko vedle hledání) ukazuje makra, která sdílejí hráči. Otevře se jako panel po straně hlavního okna.`n`n- Makra hráčů: makra ostatních hráčů. Moje makra: makra, která jsi sdílel, s jejich hodnocením a počtem stažení.`n- Hledej slovy z názvu, hry nebo jména autora: musí sedět každé slovo. 4story najde všechna makra pro 4Story, 4story war jen ta pro warriora.`n- Tlačítko hry vyfiltruje jednu hru, tlačítko řazení řadí podle hodnocení, nejnovějších nebo nejstahovanějších.`n- U každého makra je průměrné hodnocení ve hvězdičkách (1 = nejhorší, 5 = nejlepší) s počtem hodnocení v závorce, autor, hra, spouštěcí klávesa a počet stažení. Zlatá fajfka označuje makra zkontrolovaná moderátorem - jsou na začátku.`n- Pole pod seznamem ukazuje popis a co makro dělá (klávesy, prodlevy, sekvenci) - ještě před stažením.`n- Stáhnout (nebo dvojklik) přidá makro do aktuálního profilu jako vypnuté. Zkontroluj klávesu a aplikaci a pak ho zaškrtni.`n- Hodnotit dá 1 až 5 hvězdiček - jedno hodnocení na instalaci, později ho můžeš změnit. Vlastní makra hodnotit nejde.`n- Nahlásit pošle makro ke kontrole, třeba farm / AFK makro, které není povolené. Po několika nahlášeních se makro schová.`n- Smazat (Moje makra) odstraní z Macro Hubu makro, které jsi sdílel; tvoje kopie v seznamu zůstane.`n`nSdílení: klikni na ikonu sdílení na konci řádku v hlavním seznamu a vyplň název, hru, popis a přezdívku. Po sdílení ikona zezlátne. Makra stažená z Macro Hubu mají místo ní šipku stažení a sdílet je jde až po úpravě.`n`nAktualizace: když upravíš makro, které jsi sdílel, aplikace se zeptá, jestli ho aktualizovat v Macro Hubu - hodnocení i počet stažení zůstanou (do té doby má jeho ikona tečku; kliknutím ho aktualizuješ). Když autor aktualizuje makro, které sis stáhl, objeví se upozornění a jeho šipka v seznamu zezelená: klikni na ni, uvidíš, co se změnilo, a převezmeš novou verzi nebo si necháš svou. Sdílí se: klávesy, prodlevy, nastavení Spouštění a Stisku a aplikace. Nesdílí se: přepínací klávesa a tvoje profily. Skript makra sdílet nejde.`n`nMacro Hub potřebuje připojení k internetu. Kdo makro hodnotil nebo nahlásil, nikdo neuvidí. Aby aplikace poznala makra stažená starší verzí, pošle Macro Hubu jednou, co dělají (klávesy, prodlevy, sekvenci - ne jejich názvy); nic z toho se neukládá."
-    m["hlp_conquest"] := "Pro válku o území ve 4Story (každý den 21:00 - 21:30). Panel nad hrou ukazuje všechna území: Volné, čas, za jak dlouho půjde území znovu dobýt, nebo Zamčeno.`n`n- Když je území dobyto, hra to napíše na obrazovku. Aplikace ten text přečte (rozpoznávání textu ve Windows, jako screenshot - do hry nezasahuje) a spustí pro území odpočet 10 minut.`n- Území dobyté ve 21:20 nebo později zůstane zamčené až do konce války.`n- Panel se objeví 5 minut před válkou (odpočet do začátku) a jen když je hra v popředí.`n`nPravým tlačítkem na ikonu v oznamovací oblasti > Overlay dobývání: Zobrazit ho zapne nebo vypne, Hra vybere program hry (TClient.exe) a roh určí, kde bude. Je oddělený od overlaye Všechna makra.`nHry v exkluzivním režimu celé obrazovky ho skryjí - použij režim v okně nebo bez okrajů."
+    m["hlp_conquest"] := "Pro válku o území ve 4Story (každý den 21:00 - 21:30). Panel nad hrou ukazuje území: Volné, čas, za jak dlouho půjde území znovu dobýt, nebo Zamčeno, a kdo ho drží (V = Valorian, D = Derion).`n`n- Když je území dobyto, hra to napíše na obrazovku. Aplikace ten text přečte (rozpoznávání textu ve Windows, jako screenshot - do hry nezasahuje) a spustí pro území odpočet 10 minut.`n- Území dobyté ve 21:20 nebo později zůstane zamčené až do konce války.`n- Každý večer začíná seznam prázdný - kdo území drží, se ví až ve chvíli, kdy hra ohlásí jeho dobytí.`n- Panel se objeví v nastavený čas (výchozí 20:55, odpočet do začátku) a jen když je hra v popředí.`n`nNastavení: tlačítko Overlaye vedle vyhledávání (nebo pravým tlačítkem na ikonu v oznamovací oblasti > Overlay Territory War) - zapnutí, program hry (TClient.exe), čas zobrazení, roh nebo vlastní místo (zapni náhled a přetáhni ho) a která území ukazuje. Je oddělený od overlaye Všechna makra.`nHry v exkluzivním režimu celé obrazovky ho skryjí - použij režim v okně nebo bez okrajů."
     m["hlp_tips"] := "- Hra nic nedělá: zkus zvýšit prodlevy, ověř, že Jen v aplikaci (exe) odpovídá hře (použij Vybrat), a nech aplikaci běžet jako správce.`n- Postava běží jedním směrem: ve Směrech drž dvojice směrů (a,d) a prodlevu mezi cykly nastav malou, ale ne 0.`n- Makro se nespustí: zkontroluj, že je zaškrtnuté, Všechna makra je zapnuté, makro je v aktuálním profilu a spouštěcí klávesa je nastavená (není nedefinovaná).`n- Dvě makra se stejnou spouštěcí klávesou: funguje jen jedno z nich - použij různé klávesy, různé profily nebo různý Stisk (krátký / dvojitý / dlouhý).`n- Makra vytvořená před zavedením Přesných prodlev si nechávají dřívější časování. Když jim Přesné prodlevy zapneš, můžou hrát rychleji - pak jim prodlevy trochu zvyš.`n- Zaseknutá klávesa po přerušení: jednou ji stiskni a pusť; aplikace při zastavení makra uvolní klávesy, které stiskla.`n- Nastavení a skripty jsou ve složce config vedle aplikace."
     m["Could not open Discord. The link was copied to the clipboard - paste it into your browser:`n`n{1}"] := "Discord se nepodařilo otevřít. Odkaz je zkopírovaný do schránky - vlož ho do prohlížeče:`n`n{1}"
     m["Help"] := "Nápověda"
@@ -8214,7 +8391,6 @@ TrCs() {
     m["Top right"] := "Vpravo nahoře"
     m["Bottom left"] := "Vlevo dole"
     m["Bottom right"] := "Vpravo dole"
-    m["Conquest"] := "Dobývání"
     m["Preview"] := "Náhled"
     m["starts in {1}"] := "začíná za {1}"
     m["ends in {1}"] := "končí za {1}"
@@ -8224,8 +8400,15 @@ TrCs() {
     m["Preview (until restart)"] := "Náhled (do restartu)"
     m["Log what is read (for support)"] := "Zapisovat přečtený text (pro podporu)"
     m["Own position (drag the preview)"] := "Vlastní pozice (přetáhni náhled)"
-    m["Conquest overlay"] := "Overlay dobývání"
+    m["Territory War overlay"] := "Overlay Territory War"
     m["Drag the overlay with the mouse where you want it. Best with the game in front - the place is kept relative to the game window."] := "Přetáhni overlay myší, kam potřebuješ. Nejlépe se hrou v popředí – pozice se drží vůči oknu hry."
+    m["A small bar over the game: is All macros on or off."] := "Malý pruh nad hrou: jsou Všechna makra zapnutá, nebo vypnutá."
+    m["4Story, every day 21:00 - 21:30. The areas start empty every evening and fill in from the messages of the game."] := "4Story, každý den 21:00 - 21:30. Území začínají každý večer prázdná a doplňují se podle hlášek hry."
+    m["Show from"] := "Zobrazit od"
+    m["at most 21:00"] := "nejpozději 21:00"
+    m["Own position"] := "Vlastní pozice"
+    m["Own position: turn on the preview and drag the overlay with the mouse (best with the game in front)."] := "Vlastní pozice: zapni náhled a přetáhni overlay myší (nejlépe se hrou v popředí)."
+    m["Areas in the overlay"] := "Území v overlayi"
     m["Release notes"] := "Poznámky k verzi"
     m["Getting started"] := "Začínáme"
     m["Add / edit a macro"] := "Přidání / úprava makra"
@@ -8240,6 +8423,7 @@ TrPl() {
     m["Dark mode"] := "Tryb ciemny"
     m["All macros"] := "Wszystkie makra"
     m["Search (name, key or application)"] := "Szukaj (nazwa, klawisz lub aplikacja)"
+    m["Overlays"] := "Nakładki"
     m["Macro Hub"] := "Macro Hub"
     m["Name"] := "Nazwa"
     m["Key"] := "Klawisz"
@@ -8439,7 +8623,7 @@ TrPl() {
     m["hlp_order"] := "W górę / W dół zmieniają kolejność na liście. Kliknięcie nagłówka kolumny sortuje listę (kliknij ponownie, aby odwrócić).`n`nEksportuj... zapisuje zaznaczone makro jako samodzielny plik AutoHotkey v2 .ahk, który działa też sam (poprosi o uprawnienia administratora).`nImportuj... wczytuje jeden lub więcej plików .ahk (albo po prostu przeciągnij je na główne okno). Możesz też przeciągnąć makro z listy na pulpit / do folderu / do okna czatu, aby wyeksportować je jako plik .ahk. Makro dostaje nazwę od pliku; pliki utworzone przez ComboCrown wracają jako edytowalne makra, inne skrypty stają się makrami skryptowymi. Importowane makra trafiają do bieżącego profilu i startują wyłączone.`nEksportuj całość... zapisuje każde makro do folderu, po jednym pliku.`n`nKopia... (obok Odinstaluj) zapisuje wszystko – makra, profile, ustawienia i pliki skryptów – do jednego pliku .mmbackup i przywraca go na nowym komputerze lub po ponownej instalacji. Plik kopii możesz też przeciągnąć na okno. Przed przywróceniem bieżący stan zostaje zapisany jako config\backup-before-restore.mmbackup.`n`nOdinstaluj usuwa cały folder aplikacji razem ze wszystkimi makrami i ustawieniami. Najpierw proponuje wyeksportowanie wszystkich makr."
     m["hlp_updates"] := "Ikona strzałki w nagłówku (obok przycisku profilu) pokazuje, czy jest nowa wersja: szara = masz aktualną wersję, zielona = dostępna jest nowa wersja. Najedź na nią, aby zobaczyć szczegóły.`n`nAplikacja sprawdza aktualizacje kilka sekund po uruchomieniu (można to wyłączyć w menu zasobnika systemowego: Sprawdzaj aktualizacje przy starcie). Kliknij ikonę w dowolnym momencie, aby sprawdzić ponownie. Nic nie zostanie zainstalowane, dopóki nie klikniesz zielonej ikony i nie potwierdzisz.`n`nPodczas aktualizacji aplikacja pobiera nowy plik, sprawdza jego sumę kontrolną, zachowuje stary jako Macro Manager.ahk.bak i uruchamia się ponownie. Twoje makra, profile i ustawienia są przechowywane osobno w folderze config i pozostają dokładnie takie, jakie są.`n`nJeśli coś pójdzie nie tak, zamknij aplikację, usuń Macro Manager.ahk i zmień nazwę Macro Manager.ahk.bak z powrotem na Macro Manager.ahk.`n`nAktualizacja wymaga dostępu do internetu (serwer Macro Hub lub github.com)."
     m["hlp_hub"] := "Macro Hub (przycisk obok wyszukiwania) pokazuje makra udostępnione przez graczy. Otwiera się jako panel z boku głównego okna.`n`n- Makra graczy: makra innych graczy. Moje makra: makra, które udostępniłeś, z ich ocenami i liczbą pobrań.`n- Szukaj słowami z nazwy, gry lub nazwy autora: każde słowo musi pasować. 4story znajdzie wszystkie makra do 4Story, 4story war tylko te dla wojownika.`n- Przycisk gry filtruje jedną grę, przycisk sortowania sortuje według ocen, najnowszych lub najczęściej pobieranych.`n- Każde makro pokazuje średnią ocenę w gwiazdkach (1 = najgorsza, 5 = najlepsza) z liczbą ocen w nawiasie, autora, grę, klawisz wyzwalający i liczbę pobrań. Złoty znaczek oznacza makra sprawdzone przez moderatora - są na początku.`n- Pole pod listą pokazuje opis i co makro robi (klawisze, opóźnienia, sekwencję) - zanim je pobierzesz.`n- Pobierz (lub podwójne kliknięcie) dodaje makro do bieżącego profilu jako wyłączone. Sprawdź jego klawisz i aplikację, a potem je zaznacz.`n- Oceń daje od 1 do 5 gwiazdek - jedna ocena na instalację, możesz ją później zmienić. Własnych makr nie można oceniać.`n- Zgłoś wysyła makro do sprawdzenia, np. makro farm / AFK, które jest niedozwolone. Po kilku zgłoszeniach makro zostaje ukryte.`n- Usuń (Moje makra) usuwa z Macro Hub makro, które udostępniłeś; Twoja kopia na liście zostaje.`n`nUdostępnianie: kliknij ikonę udostępniania na końcu wiersza na głównej liście i wpisz nazwę, grę, opis i swój pseudonim. Po udostępnieniu ikona staje się złota. Makra pobrane z Macro Hub mają zamiast niej strzałkę pobierania i można je udostępnić dopiero po zmianie.`n`nAktualizacje: gdy zmienisz udostępnione przez siebie makro, aplikacja zapyta, czy zaktualizować je w Macro Hub - oceny i liczba pobrań zostają (do tego czasu jego ikona ma kropkę; kliknij, aby zaktualizować). Gdy autor zaktualizuje pobrane przez Ciebie makro, pojawi się powiadomienie, a jego strzałka na liście zrobi się zielona: kliknij ją, aby zobaczyć zmiany i przyjąć nową wersję lub zostawić swoją. Udostępniane są: klawisze, opóźnienia, ustawienia Uruchamiania i Naciśnięcia oraz aplikacja. Nie są udostępniane: klawisz przełączania i Twoje profile. Makr skryptowych nie można udostępniać.`n`nMacro Hub wymaga dostępu do internetu. Nikt nie widzi, kto ocenił lub zgłosił makro. Aby rozpoznać makra pobrane starszą wersją, aplikacja wysyła raz do Macro Hub, co robią (klawisze, opóźnienia, sekwencję - nie ich nazwy); nic z tego nie jest zapisywane."
-    m["hlp_conquest"] := "Na wojnę o terytoria w 4Story (codziennie 21:00 - 21:30). Panel nad grą pokazuje wszystkie obszary: Wolne, czas do ponownego podboju albo Zablokowane.`n`n- Gdy obszar zostanie podbity, gra pisze to na ekranie. Aplikacja odczytuje ten tekst (rozpoznawanie tekstu w Windows, jak zrzut ekranu - gra nie jest ruszana) i uruchamia dla obszaru odliczanie 10 minut.`n- Obszar podbity o 21:20 lub później zostaje zablokowany do końca wojny.`n- Panel pojawia się 5 minut przed wojną (odliczanie do startu) i tylko, gdy gra jest na pierwszym planie.`n`nPrawy przycisk na ikonie w zasobniku > Nakładka podbojów: Pokaż ją włącza lub wyłącza, Gra wybiera program gry (TClient.exe), a róg ustala jej miejsce. Jest oddzielna od nakładki Wszystkie makra.`nGry w trybie wyłącznego pełnego ekranu ją ukrywają - użyj trybu okna lub okna bez ramki."
+    m["hlp_conquest"] := "Do wojny o terytoria w 4Story (codziennie 21:00 - 21:30). Panel nad grą pokazuje obszary: Otwarty, czas, po którym obszar można znów zdobyć, albo Zablokowany, oraz kto go trzyma (V = Valorian, D = Derion).`n`n- Gdy obszar zostanie zdobyty, gra pisze to na ekranie. Aplikacja odczytuje ten tekst (rozpoznawanie tekstu Windows, jak zrzut ekranu - gra nie jest ruszana) i uruchamia dla obszaru odliczanie 10 minut.`n- Obszar zdobyty o 21:20 lub później pozostaje zablokowany do końca wojny.`n- Każdego wieczoru lista zaczyna się pusta - kto trzyma obszar, wiadomo dopiero, gdy gra ogłosi jego zdobycie.`n- Panel pojawia się o ustawionej godzinie (domyślnie 20:55, odliczanie do startu) i tylko gdy gra jest na wierzchu.`n`nUstawienia: przycisk Nakładki obok wyszukiwania (albo prawy klik na ikonę w zasobniku > Nakładka Territory War) - włączenie, program gry (TClient.exe), godzina pojawienia się, róg lub własne miejsce (włącz podgląd i przeciągnij ją) oraz które obszary pokazuje. Jest oddzielna od nakładki Wszystkie makra.`nGry w wyłącznym trybie pełnoekranowym ją ukrywają - użyj trybu okna lub bez ramki."
     m["hlp_tips"] := "- Gra nic nie robi: spróbuj zwiększyć opóźnienia, upewnij się, że Tylko w apce (exe) pasuje do gry (użyj Wybierz) i zostaw aplikację uruchomioną jako administrator.`n- Postać biegnie w jedną stronę: trzymaj pary kierunków w Kierunkach (a,d), a opóźnienie między cyklami małe, ale nie 0.`n- Makro się nie uruchamia: sprawdź, czy jest zaznaczone, czy Wszystkie makra jest włączone, czy jest w bieżącym profilu i czy klawisz wyzwalający jest ustawiony (nie jest pusty).`n- Dwa makra z tym samym klawiszem wyzwalającym: działa tylko jedno z nich - użyj różnych klawiszy, różnych profili lub różnego Naciśnięcia (krótkie / podwójne / przytrzymanie).`n- Makra utworzone przed Dokładnymi opóźnieniami zachowują dawny sposób odmierzania. Gdy włączysz im Dokładne opóźnienia, mogą grać szybciej - wtedy lekko zwiększ opóźnienia.`n- Zablokowany klawisz po przerwaniu: naciśnij go i puść raz; aplikacja puszcza klawisze, które nacisnęła, gdy makro się zatrzymuje.`n- Ustawienia i skrypty leżą w folderze config obok aplikacji."
     m["Could not open Discord. The link was copied to the clipboard - paste it into your browser:`n`n{1}"] := "Nie udało się otworzyć Discorda. Link został skopiowany do schowka - wklej go w przeglądarce:`n`n{1}"
     m["Help"] := "Pomoc"
@@ -8538,7 +8722,6 @@ TrPl() {
     m["Top right"] := "Prawy górny róg"
     m["Bottom left"] := "Lewy dolny róg"
     m["Bottom right"] := "Prawy dolny róg"
-    m["Conquest"] := "Podboje"
     m["Preview"] := "Podgląd"
     m["starts in {1}"] := "start za {1}"
     m["ends in {1}"] := "koniec za {1}"
@@ -8548,8 +8731,15 @@ TrPl() {
     m["Preview (until restart)"] := "Podgląd (do restartu)"
     m["Log what is read (for support)"] := "Zapisuj odczytany tekst (dla wsparcia)"
     m["Own position (drag the preview)"] := "Własna pozycja (przeciągnij podgląd)"
-    m["Conquest overlay"] := "Nakładka podbojów"
+    m["Territory War overlay"] := "Nakładka Territory War"
     m["Drag the overlay with the mouse where you want it. Best with the game in front - the place is kept relative to the game window."] := "Przeciągnij nakładkę myszą tam, gdzie chcesz. Najlepiej z grą na wierzchu – pozycja jest liczona względem okna gry."
+    m["A small bar over the game: is All macros on or off."] := "Mały pasek nad grą: czy Wszystkie makra są włączone, czy wyłączone."
+    m["4Story, every day 21:00 - 21:30. The areas start empty every evening and fill in from the messages of the game."] := "4Story, codziennie 21:00 - 21:30. Obszary każdego wieczoru zaczynają puste i uzupełniają się z komunikatów gry."
+    m["Show from"] := "Pokaż od"
+    m["at most 21:00"] := "najpóźniej 21:00"
+    m["Own position"] := "Własna pozycja"
+    m["Own position: turn on the preview and drag the overlay with the mouse (best with the game in front)."] := "Własna pozycja: włącz podgląd i przeciągnij nakładkę myszą (najlepiej z grą na wierzchu)."
+    m["Areas in the overlay"] := "Obszary w nakładce"
     m["Release notes"] := "Informacje o wersji"
     m["Getting started"] := "Pierwsze kroki"
     m["Add / edit a macro"] := "Dodawanie / edycja makra"
@@ -8564,6 +8754,7 @@ TrDe() {
     m["Dark mode"] := "Dunkelmodus"
     m["All macros"] := "Alle Makros"
     m["Search (name, key or application)"] := "Suchen (Name, Taste oder Anwendung)"
+    m["Overlays"] := "Overlays"
     m["Macro Hub"] := "Macro Hub"
     m["Name"] := "Name"
     m["Key"] := "Taste"
@@ -8763,7 +8954,7 @@ TrDe() {
     m["hlp_order"] := "Nach oben / Nach unten ändern die Reihenfolge in der Liste. Ein Klick auf eine Spaltenüberschrift sortiert die Liste (erneut klicken kehrt um).`n`nExportieren... speichert das ausgewählte Makro als eigenständige AutoHotkey v2 .ahk-Datei, die auch allein läuft (sie fragt nach Administratorrechten).`nImportieren... lädt eine oder mehrere .ahk-Dateien (oder zieh sie einfach ins Hauptfenster). Du kannst ein Makro auch aus der Liste auf den Desktop / in einen Ordner / in ein Chatfenster ziehen, um es als .ahk-Datei zu exportieren. Das Makro wird nach der Datei benannt; von ComboCrown erstellte Dateien kommen als bearbeitbare Makros zurück, andere Skripte werden zu Skript-Makros. Importe landen im aktuellen Profil und sind zunächst ausgeschaltet.`nAlle exportieren... schreibt jedes Makro in einen Ordner, je eine Datei.`n`nSicherung... (neben Deinstall.) speichert alles – Makros, Profile, Einstellungen und Skriptdateien – in einer .mmbackup-Datei und stellt sie auf einem neuen PC oder nach einer Neuinstallation wieder her. Du kannst die Sicherungsdatei auch auf das Fenster ziehen. Vor dem Wiederherstellen wird der aktuelle Stand als config\backup-before-restore.mmbackup gespeichert.`n`nDeinstallieren löscht den gesamten App-Ordner einschließlich aller Makros und Einstellungen. Es bietet vorher an, alle Makros zu exportieren."
     m["hlp_updates"] := "Das Pfeilsymbol in der Kopfzeile (neben der Profilschaltfläche) zeigt, ob es eine neue Version gibt: grau = du bist auf dem neuesten Stand, grün = eine neue Version ist verfügbar. Fahre mit der Maus darüber für Details.`n`nDie App prüft einige Sekunden nach dem Start (im Menü des Infobereichs abschaltbar: Beim Start nach Updates suchen). Klicke jederzeit auf das Symbol, um erneut zu prüfen. Es wird nichts installiert, bis du auf das grüne Symbol klickst und bestätigst.`n`nBeim Update lädt die App die neue Datei herunter, prüft ihre Prüfsumme, behält die alte als Macro Manager.ahk.bak und startet neu. Deine Makros, Profile und Einstellungen liegen getrennt im Ordner config und bleiben genau so, wie sie sind.`n`nWenn etwas schiefgeht, schließe die App, lösche Macro Manager.ahk und benenne Macro Manager.ahk.bak wieder in Macro Manager.ahk um.`n`nFür das Update ist Internetzugang nötig (Macro-Hub-Server oder github.com)."
     m["hlp_hub"] := "Der Macro Hub (Schaltfläche neben der Suche) zeigt Makros, die Spieler teilen. Er öffnet sich als Seitenleiste neben dem Hauptfenster.`n`n- Makros der Spieler: Makros anderer Spieler. Meine Makros: die Makros, die du geteilt hast, mit ihren Bewertungen und Downloads.`n- Suche mit Wörtern aus dem Namen, dem Spiel oder dem Autor: jedes Wort muss passen. 4story findet alle 4Story-Makros, 4story war nur die für den Krieger.`n- Die Spiel-Schaltfläche filtert ein Spiel, die Sortier-Schaltfläche sortiert nach Bewertung, Neueste oder Meiste Downloads.`n- Jedes Makro zeigt seine Durchschnittsbewertung in Sternen (1 = am schlechtesten, 5 = am besten) mit der Anzahl der Bewertungen in Klammern, den Autor, das Spiel, die Auslösetaste und wie oft es heruntergeladen wurde. Ein goldener Haken markiert vom Moderator geprüfte Makros - sie stehen oben.`n- Das Feld unter der Liste zeigt die Beschreibung und was das Makro tut (Tasten, Verzögerungen, Sequenz) - noch vor dem Herunterladen.`n- Herunterladen (oder ein Doppelklick) fügt das Makro dem aktuellen Profil hinzu, ausgeschaltet. Prüfe Taste und Anwendung und hake es dann an.`n- Bewerten vergibt 1 bis 5 Sterne - eine Bewertung pro Installation, du kannst sie später ändern. Eigene Makros kann man nicht bewerten.`n- Melden schickt ein Makro zur Prüfung, zum Beispiel ein Farm- / AFK-Makro, das nicht erlaubt ist. Nach mehreren Meldungen wird es ausgeblendet.`n- Löschen (Meine Makros) entfernt ein von dir geteiltes Makro aus dem Macro Hub; deine eigene Kopie in der Liste bleibt.`n`nTeilen: Klicke auf das Teilen-Symbol am Ende einer Zeile in der Hauptliste und gib Name, Spiel, Beschreibung und deinen Spitznamen ein. Das Symbol wird golden, sobald das Makro geteilt ist. Aus dem Macro Hub geladene Makros zeigen stattdessen einen Download-Pfeil und können erst nach einer Änderung geteilt werden.`n`nAktualisierungen: Wenn du ein geteiltes Makro änderst, fragt die App, ob es im Macro Hub aktualisiert werden soll - Bewertungen und Downloads bleiben (bis dahin hat sein Symbol einen Punkt; ein Klick aktualisiert es). Wenn der Autor ein Makro aktualisiert, das du heruntergeladen hast, erscheint ein Hinweis und sein Pfeil in der Liste wird grün: Klicke darauf, um die Änderungen zu sehen und die neue Version zu übernehmen oder deine zu behalten. Geteilt werden: Tasten, Verzögerungen, Ausführen- und Drücken-Einstellungen und die Anwendung. Nicht geteilt: die Umschalttaste und deine Profile. Skript-Makros können nicht geteilt werden.`n`nDer Macro Hub braucht eine Internetverbindung. Niemand kann sehen, wer ein Makro bewertet oder gemeldet hat. Um mit einer älteren Version geladene Makros zu erkennen, sendet die App dem Macro Hub einmal, was sie tun (Tasten, Verzögerungen, Sequenz - nicht ihre Namen); davon wird nichts gespeichert."
-    m["hlp_conquest"] := "Für den Gebietskrieg in 4Story (jeden Tag 21:00 - 21:30). Ein Feld über dem Spiel listet alle Gebiete: Offen, die Zeit bis zur nächsten Eroberung oder Gesperrt.`n`n- Wird ein Gebiet erobert, schreibt das Spiel es auf den Bildschirm. Die App liest diesen Text (Texterkennung von Windows, wie ein Screenshot - das Spiel wird nicht angetastet) und startet für das Gebiet einen 10-Minuten-Timer.`n- Ein Gebiet, das um 21:20 oder später erobert wird, bleibt bis zum Ende des Krieges gesperrt.`n- Das Feld erscheint 5 Minuten vor dem Krieg (Zeit bis zum Start) und nur, wenn das Spiel im Vordergrund ist.`n`nRechtsklick auf das Tray-Symbol > Eroberungs-Overlay: Anzeigen schaltet es ein oder aus, Spiel wählt das Spielprogramm (TClient.exe), die Ecke legt die Position fest. Es ist vom Overlay Alle Makros getrennt.`nSpiele im exklusiven Vollbild verdecken es - nutze den Fenster- oder randlosen Modus."
+    m["hlp_conquest"] := "Für den 4Story-Territorialkrieg (täglich 21:00 - 21:30). Ein Panel über dem Spiel zeigt die Gebiete: Offen, die Zeit, bis ein Gebiet wieder eingenommen werden kann, oder Gesperrt, und wer es hält (V = Valorian, D = Derion).`n`n- Wird ein Gebiet erobert, schreibt das Spiel es auf den Bildschirm. Die App liest diesen Text (Windows-Texterkennung, wie ein Screenshot - das Spiel wird nicht angefasst) und startet für das Gebiet einen 10-Minuten-Timer.`n- Ein Gebiet, das um 21:20 oder später erobert wird, bleibt bis zum Ende des Krieges gesperrt.`n- Jeden Abend beginnt die Liste leer - wer ein Gebiet hält, ist erst bekannt, wenn das Spiel die Eroberung meldet.`n- Das Panel erscheint zur eingestellten Zeit (Standard 20:55, Countdown bis zum Start) und nur, wenn das Spiel im Vordergrund ist.`n`nEinstellungen: die Schaltfläche Overlays neben der Suche (oder Rechtsklick auf das Tray-Symbol > Territory-War-Overlay) - ein / aus, das Spielprogramm (TClient.exe), die Uhrzeit, eine Ecke oder ein eigener Platz (Vorschau einschalten und ziehen) und welche Gebiete es zeigt. Es ist vom Alle-Makros-Overlay getrennt.`nSpiele im exklusiven Vollbild verdecken es - nutze den Fenster- oder randlosen Modus."
     m["hlp_tips"] := "- Das Spiel reagiert nicht: Erhöhe die Verzögerungen, stelle sicher, dass Nur in App zum Spiel passt (nutze Wählen), und lass die App als Administrator laufen.`n- Der Charakter läuft nur in eine Richtung: Halte Richtungspaare in Richtungen (a,d) und die Verzögerung zwischen Zyklen klein, aber nicht 0.`n- Ein Makro startet nicht: Prüfe, ob es angehakt ist, Alle Makros an ist, es im aktuellen Profil liegt und die Auslösetaste gesetzt ist (nicht undefiniert).`n- Zwei Makros mit derselben Auslösetaste: Nur eines davon funktioniert - nutze unterschiedliche Tasten, unterschiedliche Profile oder unterschiedliches Drücken (kurz / doppelt / lang).`n- Makros, die vor den Genauen Verzögerungen erstellt wurden, behalten ihr altes Timing. Schaltest du sie für eines davon ein, kann es schneller spielen - erhöhe dann seine Verzögerungen etwas.`n- Hängende Taste nach einem Abbruch: Drücke sie einmal und lass sie los; die App lässt Tasten los, die sie gedrückt hat, wenn das Makro stoppt.`n- Einstellungen und Skripte liegen im Ordner config neben der App."
     m["Could not open Discord. The link was copied to the clipboard - paste it into your browser:`n`n{1}"] := "Discord konnte nicht geöffnet werden. Der Link wurde in die Zwischenablage kopiert - füge ihn in deinen Browser ein:`n`n{1}"
     m["Help"] := "Hilfe"
@@ -8862,7 +9053,6 @@ TrDe() {
     m["Top right"] := "Oben rechts"
     m["Bottom left"] := "Unten links"
     m["Bottom right"] := "Unten rechts"
-    m["Conquest"] := "Eroberung"
     m["Preview"] := "Vorschau"
     m["starts in {1}"] := "Start in {1}"
     m["ends in {1}"] := "Ende in {1}"
@@ -8872,8 +9062,15 @@ TrDe() {
     m["Preview (until restart)"] := "Vorschau (bis zum Neustart)"
     m["Log what is read (for support)"] := "Gelesenen Text protokollieren (für den Support)"
     m["Own position (drag the preview)"] := "Eigene Position (Vorschau ziehen)"
-    m["Conquest overlay"] := "Eroberungs-Overlay"
+    m["Territory War overlay"] := "Territory-War-Overlay"
     m["Drag the overlay with the mouse where you want it. Best with the game in front - the place is kept relative to the game window."] := "Zieh das Overlay mit der Maus an die gewünschte Stelle. Am besten mit dem Spiel im Vordergrund – die Position gilt relativ zum Spielfenster."
+    m["A small bar over the game: is All macros on or off."] := "Eine kleine Leiste über dem Spiel: ist Alle Makros an oder aus."
+    m["4Story, every day 21:00 - 21:30. The areas start empty every evening and fill in from the messages of the game."] := "4Story, täglich 21:00 - 21:30. Die Gebiete beginnen jeden Abend leer und füllen sich aus den Meldungen des Spiels."
+    m["Show from"] := "Anzeigen ab"
+    m["at most 21:00"] := "spätestens 21:00"
+    m["Own position"] := "Eigene Position"
+    m["Own position: turn on the preview and drag the overlay with the mouse (best with the game in front)."] := "Eigene Position: Vorschau einschalten und das Overlay mit der Maus ziehen (am besten mit dem Spiel im Vordergrund)."
+    m["Areas in the overlay"] := "Gebiete im Overlay"
     m["Release notes"] := "Versionshinweise"
     m["Getting started"] := "Erste Schritte"
     m["Add / edit a macro"] := "Makro anlegen/ändern"

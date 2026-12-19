@@ -20,6 +20,13 @@
    "SendMessage(0x1501, 1, StrPtr(_T(\"Search (name, key or application)\")), eSearch)     ; EM_SETCUEBANNER: grey hint text"
   ]
  },
+ "Overlays": {
+  "en": "Overlays",
+  "ctx": [
+   "bOverlays := AddBtn(Main, \"x484 y92 w168 h26\", _T(\"Overlays\"), OverlaySettings)   ; settings of both overlays",
+   "g := Gui(\"+Owner\" Main.Hwnd \" +ToolWindow\", _T(\"Overlays\"))"
+  ]
+ },
  "Macro Hub": {
   "en": "Macro Hub",
   "ctx": [
@@ -1398,7 +1405,7 @@
   ]
  },
  "hlp_conquest": {
-  "en": "For the 4Story territory war (every day 21:00 - 21:30). A panel over the game lists all occupied areas: Open, the time until an area can be taken again, or Locked.\n\n- When an area is conquered, the game says so on the screen. The app reads that text (Windows text recognition, like a screenshot - the game is not touched) and starts a 10 minute timer for that area.\n- An area conquered at 21:20 or later stays Locked until the end of the war.\n- The panel appears 5 minutes before the war (time to the start) and only while the game is in front.\n\nRight-click the tray icon > Conquest overlay: Show turns it on or off, Game picks the game program (TClient.exe), and the corner sets where it sits. It is separate from the All macros overlay.\nGames in exclusive full screen hide it - use windowed or borderless mode.",
+  "en": "For the 4Story territory war (every day 21:00 - 21:30). A panel over the game lists the areas: Open, the time until an area can be taken again, or Locked, and who holds it (V = Valorian, D = Derion).\n\n- When an area is conquered, the game says so on the screen. The app reads that text (Windows text recognition, like a screenshot - the game is not touched) and starts a 10 minute timer for that area.\n- An area conquered at 21:20 or later stays Locked until the end of the war.\n- Every evening the list starts empty - who holds an area is known only once the game reports its conquest.\n- The panel appears at the time you set (default 20:55, countdown to the start) and only while the game is in front.\n\nSettings: the Overlays button next to the search box (or right-click the tray icon > Territory War overlay) - on / off, the game program (TClient.exe), the time it appears, a corner or your own place (turn on the preview and drag it), and which areas it lists. It is separate from the All macros overlay.\nGames in exclusive full screen hide it - use windowed or borderless mode.",
   "ctx": [
    "HELP TOPIC TEXT (shown in the Help window, read as a manual)"
   ]
@@ -1431,7 +1438,8 @@
  "Close": {
   "en": "Close",
   "ctx": [
-   "AddBtn(g, \"x560 y\" (y + 14) \" w90 h32\", _T(\"Close\"), HelpClose)"
+   "AddBtn(g, \"x560 y\" (y + 14) \" w90 h32\", _T(\"Close\"), HelpClose)",
+   "AddBtn(g, \"x\" (W - 16 - 120) \" y\" y \" w120 h32\", _T(\"Close\"), OvDlgClose, \"btnprimary\")"
   ]
  },
  "Set a trigger key first: {1}": {
@@ -1623,7 +1631,8 @@
    "LibGameText() => (LibGameF = \"\" ? _T(\"All games\") : _T(\"Game: {1}\", LibGameF)) \"  ▾\"",
    "sub.Add(_T(\"Game: {1}\", ConqApp), ConqPickApp)",
    "old := _T(\"Game: {1}\", ConqApp)",
-   "ConqMenuObj.Rename(old, _T(\"Game: {1}\", ConqApp))"
+   "ConqMenuObj.Rename(old, _T(\"Game: {1}\", ConqApp))",
+   "d.app.Text := _T(\"Game: {1}\", ConqApp)"
   ]
  },
  "Newest": {
@@ -1972,7 +1981,8 @@
  "In-game overlay": {
   "en": "In-game overlay",
   "ctx": [
-   "A_TrayMenu.Add(_T(\"In-game overlay\"), sub)"
+   "A_TrayMenu.Add(_T(\"In-game overlay\"), sub)",
+   "g.AddText(\"x\" x0 \" y14 w\" (W - 32), _T(\"In-game overlay\"))"
   ]
  },
  "Off": {
@@ -2009,12 +2019,6 @@
   "en": "Bottom right",
   "ctx": [
    "OverlayPlaces() => [[\"off\", _T(\"Off\")], [\"tl\", _T(\"Top left\")], [\"tc\", _T(\"Top center\")], [\"tr\", _T(\"Top right\")], [\"bl\", _T(\"Bottom left\")], [\"br\", _T(\"Bottom right\")]]"
-  ]
- },
- "Conquest": {
-  "en": "Conquest",
-  "ctx": [
-   "ConqText(gr, _T(\"Conquest\"), fontH, fmtL, tx, 0, w - tx - pad, headH, 0xFFD0AE6B)"
   ]
  },
  "Preview": {
@@ -2054,7 +2058,8 @@
   "ctx": [
    "sub.Add(_T(\"Show\"), ConqToggle)",
    "ConqOn ? sub.Check(_T(\"Show\")) : sub.Uncheck(_T(\"Show\"))",
-   "ConqOn ? sub.Check(_T(\"Show\")) : sub.Uncheck(_T(\"Show\"))"
+   "ConqOn ? sub.Check(_T(\"Show\")) : sub.Uncheck(_T(\"Show\"))",
+   "d.show := AddBtn(g, \"x\" x0 \" y\" y \" w90 h28\", _T(\"Show\"), OvDlgDo.Bind(ConqToggle))"
   ]
  },
  "Preview (until restart)": {
@@ -2062,7 +2067,8 @@
   "ctx": [
    "sub.Add(_T(\"Preview (until restart)\"), ConqTogglePreview)",
    "ConqPreview ? sub.Check(_T(\"Preview (until restart)\")) : sub.Uncheck(_T(\"Preview (until restart)\"))",
-   "ConqPreview ? sub.Check(_T(\"Preview (until restart)\")) : sub.Uncheck(_T(\"Preview (until restart)\"))"
+   "ConqPreview ? sub.Check(_T(\"Preview (until restart)\")) : sub.Uncheck(_T(\"Preview (until restart)\"))",
+   "d.prev := AddBtn(g, \"x\" x0 \" y\" y \" w282 h28\", _T(\"Preview (until restart)\"), OvDlgDo.Bind(ConqTogglePreview))"
   ]
  },
  "Log what is read (for support)": {
@@ -2070,7 +2076,8 @@
   "ctx": [
    "sub.Add(_T(\"Log what is read (for support)\"), ConqToggleLog)",
    "ConqLog ? sub.Check(_T(\"Log what is read (for support)\")) : sub.Uncheck(_T(\"Log what is read (for support)\"))",
-   "ConqLog ? sub.Check(_T(\"Log what is read (for support)\")) : sub.Uncheck(_T(\"Log what is read (for support)\"))"
+   "ConqLog ? sub.Check(_T(\"Log what is read (for support)\")) : sub.Uncheck(_T(\"Log what is read (for support)\"))",
+   "d.log := AddBtn(g, \"x\" (x0 + 288) \" y\" y \" w282 h28\", _T(\"Log what is read (for support)\"), OvDlgDo.Bind(ConqToggleLog))"
   ]
  },
  "Own position (drag the preview)": {
@@ -2081,16 +2088,58 @@
    "(ConqPos = \"xy\") ? sub.Check(_T(\"Own position (drag the preview)\")) : sub.Uncheck(_T(\"Own position (drag the preview)\"))"
   ]
  },
- "Conquest overlay": {
-  "en": "Conquest overlay",
+ "Territory War overlay": {
+  "en": "Territory War overlay",
   "ctx": [
-   "A_TrayMenu.Add(_T(\"Conquest overlay\"), sub)"
+   "A_TrayMenu.Add(_T(\"Territory War overlay\"), sub)"
   ]
  },
  "Drag the overlay with the mouse where you want it. Best with the game in front - the place is kept relative to the game window.": {
   "en": "Drag the overlay with the mouse where you want it. Best with the game in front - the place is kept relative to the game window.",
   "ctx": [
    "TrayTip(_T(\"Drag the overlay with the mouse where you want it. Best with the game in front - the place is kept relative to the game window.\"), \"ComboCrown\")"
+  ]
+ },
+ "A small bar over the game: is All macros on or off.": {
+  "en": "A small bar over the game: is All macros on or off.",
+  "ctx": [
+   "AddHint(g, \"x\" x0 \" y+2 w\" (W - 32), _T(\"A small bar over the game: is All macros on or off.\"))"
+  ]
+ },
+ "4Story, every day 21:00 - 21:30. The areas start empty every evening and fill in from the messages of the game.": {
+  "en": "4Story, every day 21:00 - 21:30. The areas start empty every evening and fill in from the messages of the game.",
+  "ctx": [
+   "AddHint(g, \"x\" x0 \" y+2 w\" (W - 32), _T(\"4Story, every day 21:00 - 21:30. The areas start empty every evening and fill in from the messages of the game.\"))"
+  ]
+ },
+ "Show from": {
+  "en": "Show from",
+  "ctx": [
+   "g.AddText(\"x\" (x0 + 300) \" y\" y \" w110 h28 +0x200 Right\", _T(\"Show from\") \"  \")"
+  ]
+ },
+ "at most 21:00": {
+  "en": "at most 21:00",
+  "ctx": [
+   "d.fromHint := AddHint(g, \"x\" (x0 + 484) \" y\" y \" w95 h28 +0x200\", _T(\"at most 21:00\"))"
+  ]
+ },
+ "Own position": {
+  "en": "Own position",
+  "ctx": [
+   "d.pos[\"xy\"] := AddBtn(g, \"x\" x \" y\" y \" w90 h28\", _T(\"Own position\"), OvDlgDo.Bind(ConqOwnPos))"
+  ]
+ },
+ "Own position: turn on the preview and drag the overlay with the mouse (best with the game in front).": {
+  "en": "Own position: turn on the preview and drag the overlay with the mouse (best with the game in front).",
+  "ctx": [
+   "AddHint(g, \"x\" x0 \" y\" y \" w\" (W - 32), _T(\"Own position: turn on the preview and drag the overlay with the mouse (best with the game in front).\"))"
+  ]
+ },
+ "Areas in the overlay": {
+  "en": "Areas in the overlay",
+  "ctx": [
+   "g.AddText(\"x\" x0 \" y\" y \" w\" (W - 32), _T(\"Areas in the overlay\"))"
   ]
  },
  "Release notes": {
