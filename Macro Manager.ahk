@@ -99,7 +99,7 @@ DiscordInvite := "NJUn6AmBSH"    ; ComboCrown community server (help banner: sup
 SwOffFile := AssetsDir "\switch_off.png"
 SwOnFile := AssetsDir "\switch_on.png"
 AssetVersion := "b12"    ; bump when the embedded logo/icon change
-AppVersion := "1.24.4"     ; bump on every release (must match version.json in the GitHub repo)
+AppVersion := "1.24.5"     ; bump on every release (must match version.json in the GitHub repo)
 UpdAvail := false       ; a newer version exists (icon in the banner turns green)
 UpdInfo := Map()
 UpdRepo := "vavr0s/macro-manager"
@@ -109,9 +109,9 @@ UpdEtag := ""            ; GitHub API answers "not modified" for free when nothi
 UpdBody := ""
 ; release notes of THIS version, shown in Help (English + translations below; written by tools/set_notes.py from
 ; tools/notes.json). No double quotes here.
-ReleaseNotes := "BETA build - for testing.`n- Conquest overlay menu: Preview (until restart) shows the overlay all the time, also outside the war and without the game (with sample data), so you can check how it looks and pick its corner."
+ReleaseNotes := "BETA build - for testing.`n- Conquest overlay: Own position (drag the preview) - the overlay can be placed anywhere by dragging it with the mouse while the preview is on. The place is kept relative to the game window."
 ; the same notes in the other languages (keep this on one line - tools/set_notes.py rewrites it)
-ReleaseNotesL := Map("cs", "BETA verze – k testování.`n- Nabídka Overlay dobývání: Náhled (do restartu) ukáže overlay pořád, i mimo válku a bez hry (s ukázkovými daty), abys viděl, jak vypadá, a vybral si roh.", "pl", "Wersja BETA – do testów.`n- Menu Nakładka podbojów: Podgląd (do restartu) pokazuje nakładkę cały czas, także poza wojną i bez gry (z przykładowymi danymi), żeby sprawdzić wygląd i wybrać róg.", "de", "BETA-Version – zum Testen.`n- Menü Eroberungs-Overlay: Vorschau (bis zum Neustart) zeigt das Overlay jederzeit, auch außerhalb des Krieges und ohne Spiel (mit Beispieldaten), damit du Aussehen und Ecke prüfen kannst.")
+ReleaseNotesL := Map("cs", "BETA verze – k testování.`n- Overlay dobývání: Vlastní pozice (přetáhni náhled) – overlay jde myší přetáhnout kamkoli, dokud je zapnutý náhled. Pozice se drží vůči oknu hry.", "pl", "Wersja BETA – do testów.`n- Nakładka podbojów: Własna pozycja (przeciągnij podgląd) – nakładkę można przeciągnąć myszą w dowolne miejsce, gdy podgląd jest włączony. Pozycja jest liczona względem okna gry.", "de", "BETA-Version – zum Testen.`n- Eroberungs-Overlay: Eigene Position (Vorschau ziehen) – das Overlay lässt sich bei eingeschalteter Vorschau mit der Maus beliebig platzieren. Die Position gilt relativ zum Spielfenster.")
 SeenVer := AppVersion   ; last version whose release notes the user has opened (! shown while different)
 AutoUpd := true         ; check for updates when the app starts
 Macros := []
@@ -120,6 +120,7 @@ OverlayPos := "tc"     ; in-game overlay of the All macros switch: off / tl / tc
 OvGui := 0, OvState := 0, OvMenu := 0
 ; conquest overlay (31_conquest.ahk): macros.ini [main] conquest / conqapp / conqpos
 ConqOn := false, ConqApp := "TClient.exe", ConqPos := "tl", ConqLog := false, ConqPreview := false
+ConqPX := 0, ConqPY := 0, ConqDragging := false   ; own position (conqpos=xy): share of the free space in the game window, 0..1
 ConqGui := 0, ConqState := 0, ConqMenuObj := 0
 ConqAreas := ["Mosud Spy Camp", "Teiyon Kaos Abbey", "Land of Fire", "Wanderer's Encampment", "Fort of the Admirer"
     , "Spirit Sanctuary", "Lost Fort", "Village of Lumberjacks", "Small Village", "Jungle Fort", "Hunters' Encampment", "Jullulia"]
@@ -274,6 +275,7 @@ verTxt := AddHint(Main, "x726 y+4 w104 Center", "beta v" AppVersion)
 
 LV.OnEvent("ItemCheck", OnCheck)
 OnMessage(0x201, OnLvLDown)
+OnMessage(0x201, ConqLDown)          ; drag the conquest overlay while its preview is on
 OnMessage(0x203, OnLvLDown)                ; mouse down on the list: drag over rows = select, drag out = export
 DllCall("ole32\OleInitialize", "Ptr", 0)
 LV.OnEvent("DoubleClick", OnDouble)
@@ -1841,7 +1843,7 @@ PressOf(m) {
 PressShort(p) => p = "tap" ? _T("tap") : (p = "double" ? "2×" : (p = "hold" ? _T("hold") : ""))     ; in the list
 
 Load() {
-    global MasterOn, DarkOn, MasterKey, Profiles, CurProfile, AutoUpd, SeenVer, HoldMs, DblMs, LibId, LibAuthor, LibGame, OverlayPos, ConqOn, ConqApp, ConqPos, ConqLog
+    global MasterOn, DarkOn, MasterKey, Profiles, CurProfile, AutoUpd, SeenVer, HoldMs, DblMs, LibId, LibAuthor, LibGame, OverlayPos, ConqOn, ConqApp, ConqPos, ConqLog, ConqPX, ConqPY
     if (!FileExist(IniFile) && FileExist(IniFile ".bak"))
         try FileCopy(IniFile ".bak", IniFile)       ; saving was interrupted: take the last good copy
     if !FileExist(IniFile) {
@@ -1860,7 +1862,8 @@ Load() {
     ConqApp := Get("main", "conqapp", "TClient.exe")
     ConqPos := Get("main", "conqpos", "tl")
     ConqLog := Get("main", "conqlog", "0") = "1"
-    if !(ConqPos ~= "^(tl|tc|tr|bl|br)$")
+    ConqPX := ConqFrac(Get("main", "conqx", "0")), ConqPY := ConqFrac(Get("main", "conqy", "0"))
+    if !(ConqPos ~= "^(tl|tc|tr|bl|br|xy)$")
         ConqPos := "tl"
     SeenVer := Get("main", "seenver", "")
     DarkOn := Get("main", "dark", "0") = "1"
@@ -1932,7 +1935,7 @@ Save() {
     t .= "dark=" (DarkOn ? 1 : 0) "`r`n"
     t .= "autoupdate=" (AutoUpd ? 1 : 0) "`r`n"
     t .= "overlay=" OverlayPos "`r`n"
-    t .= "conquest=" (ConqOn ? 1 : 0) "`r`nconqapp=" ConqApp "`r`nconqpos=" ConqPos "`r`nconqlog=" (ConqLog ? 1 : 0) "`r`n"
+    t .= "conquest=" (ConqOn ? 1 : 0) "`r`nconqapp=" ConqApp "`r`nconqpos=" ConqPos "`r`nconqlog=" (ConqLog ? 1 : 0) "`r`nconqx=" ConqPX "`r`nconqy=" ConqPY "`r`n"
     t .= "seenver=" SeenVer "`r`n"
     t .= "masterkey=" MasterKey "`r`n"
     t .= "holdms=" HoldMs "`r`n"
@@ -6605,7 +6608,7 @@ ConqNow() => A_Hour * 3600 + A_Min * 60 + A_Sec
 ConqTick() {
     global ConqState, ConqDay
     static shown := false, lastKey := "", lastScan := 0
-    if !IsSet(ConqGui) || !ConqGui
+    if !IsSet(ConqGui) || !ConqGui || ConqDragging
         return
     now := ConqNow()
     if (!IsSet(ConqDay) || ConqDay != A_YYYY A_MM A_DD || now < (ConqStart - ConqShowBefore) * 60) {
@@ -6634,7 +6637,8 @@ ConqTick() {
         ConqPaint(s, now, demo)
         lastKey := key
     }
-    xy := OverlayPlace(rc, ConqPos, ConqState.w, ConqState.h, s)
+    xy := ConqPos = "xy" ? [rc.x + Round(ConqPX * Max(0, rc.w - ConqState.w)), rc.y + Round(ConqPY * Max(0, rc.h - ConqState.h))]
+        : OverlayPlace(rc, ConqPos, ConqState.w, ConqState.h, s)
     LayeredBlit(ConqGui, ConqState, xy[1], xy[2])
     if !shown {
         ConqGui.Show("NA")
@@ -6868,6 +6872,7 @@ ConqMenu() {
     for p in OverlayPlaces()
         if (p[1] != "off")
             sub.Add(p[2], ConqSetPos.Bind(p[1]))
+    sub.Add(_T("Own position (drag the preview)"), ConqOwnPos)
     A_TrayMenu.Add(_T("Conquest overlay"), sub)
     ConqChecks(sub)
     return sub
@@ -6880,6 +6885,7 @@ ConqChecks(sub) {
     for p in OverlayPlaces()
         if (p[1] != "off")
             (p[1] = ConqPos) ? sub.Check(p[2]) : sub.Uncheck(p[2])
+    (ConqPos = "xy") ? sub.Check(_T("Own position (drag the preview)")) : sub.Uncheck(_T("Own position (drag the preview)"))
 }
 
 ConqToggle(*) {
@@ -6894,9 +6900,48 @@ ConqToggle(*) {
 ConqTogglePreview(*) {
     global ConqPreview
     ConqPreview := !ConqPreview
+    try WinSetExStyle(ConqPreview ? "-0x20" : "+0x20", ConqGui.Hwnd)   ; only the preview takes the mouse (to drag it)
     ConqChecks(ConqMenuObj)
     ConqTick()
 }
+
+; own position: turns the preview on, the overlay is then dragged with the mouse wherever it is wanted
+ConqOwnPos(*) {
+    if !ConqPreview
+        ConqTogglePreview()
+    TrayTip(_T("Drag the overlay with the mouse where you want it. Best with the game in front - the place is kept relative to the game window."), "ComboCrown")
+}
+
+; left button on the overlay in preview: move it with the mouse, then keep the place as a share of the free space
+ConqLDown(wParam, lParam, msg, hwnd) {
+    global ConqDragging, ConqPos, ConqPX, ConqPY
+    if (!ConqPreview || !ConqGui || hwnd != ConqGui.Hwnd)
+        return
+    rc := ConqTarget(true)
+    CoordMode("Mouse", "Screen")
+    gx := lParam << 48 >> 48, gy := lParam << 32 >> 48              ; where in the overlay it was grabbed
+    WinGetPos(, , &ww, &wh, ConqGui.Hwnd)
+    ConqDragging := true
+    loop {
+        MouseGetPos(&x, &y)
+        nx := Min(Max(x - gx, rc.x), rc.x + Max(0, rc.w - ww))
+        ny := Min(Max(y - gy, rc.y), rc.y + Max(0, rc.h - wh))
+        DllCall("SetWindowPos", "Ptr", ConqGui.Hwnd, "Ptr", 0, "Int", nx, "Int", ny, "Int", 0, "Int", 0, "UInt", 0x15)  ; NOSIZE|NOZORDER|NOACTIVATE
+        if !GetKeyState("LButton")
+            break
+        Sleep(10)
+    }
+    WinGetPos(&wx, &wy, , , ConqGui.Hwnd)
+    ConqPX := ConqFrac(rc.w > ww ? (wx - rc.x) / (rc.w - ww) : 0)
+    ConqPY := ConqFrac(rc.h > wh ? (wy - rc.y) / (rc.h - wh) : 0)
+    ConqPos := "xy"
+    ConqDragging := false
+    ConqChecks(ConqMenuObj)
+    Save()
+    return 0
+}
+
+ConqFrac(v) => IsNumber(v) ? Round(Min(Max(v + 0, 0), 1), 4) : 0
 
 ; writes every new OCR reading of the message box to config\conquest.log (to tune the recognition)
 ConqToggleLog(*) {
@@ -8178,7 +8223,9 @@ TrCs() {
     m["Show"] := "Zobrazit"
     m["Preview (until restart)"] := "Náhled (do restartu)"
     m["Log what is read (for support)"] := "Zapisovat přečtený text (pro podporu)"
+    m["Own position (drag the preview)"] := "Vlastní pozice (přetáhni náhled)"
     m["Conquest overlay"] := "Overlay dobývání"
+    m["Drag the overlay with the mouse where you want it. Best with the game in front - the place is kept relative to the game window."] := "Přetáhni overlay myší, kam potřebuješ. Nejlépe se hrou v popředí – pozice se drží vůči oknu hry."
     m["Release notes"] := "Poznámky k verzi"
     m["Getting started"] := "Začínáme"
     m["Add / edit a macro"] := "Přidání / úprava makra"
@@ -8500,7 +8547,9 @@ TrPl() {
     m["Show"] := "Pokaż"
     m["Preview (until restart)"] := "Podgląd (do restartu)"
     m["Log what is read (for support)"] := "Zapisuj odczytany tekst (dla wsparcia)"
+    m["Own position (drag the preview)"] := "Własna pozycja (przeciągnij podgląd)"
     m["Conquest overlay"] := "Nakładka podbojów"
+    m["Drag the overlay with the mouse where you want it. Best with the game in front - the place is kept relative to the game window."] := "Przeciągnij nakładkę myszą tam, gdzie chcesz. Najlepiej z grą na wierzchu – pozycja jest liczona względem okna gry."
     m["Release notes"] := "Informacje o wersji"
     m["Getting started"] := "Pierwsze kroki"
     m["Add / edit a macro"] := "Dodawanie / edycja makra"
@@ -8822,7 +8871,9 @@ TrDe() {
     m["Show"] := "Anzeigen"
     m["Preview (until restart)"] := "Vorschau (bis zum Neustart)"
     m["Log what is read (for support)"] := "Gelesenen Text protokollieren (für den Support)"
+    m["Own position (drag the preview)"] := "Eigene Position (Vorschau ziehen)"
     m["Conquest overlay"] := "Eroberungs-Overlay"
+    m["Drag the overlay with the mouse where you want it. Best with the game in front - the place is kept relative to the game window."] := "Zieh das Overlay mit der Maus an die gewünschte Stelle. Am besten mit dem Spiel im Vordergrund – die Position gilt relativ zum Spielfenster."
     m["Release notes"] := "Versionshinweise"
     m["Getting started"] := "Erste Schritte"
     m["Add / edit a macro"] := "Makro anlegen/ändern"

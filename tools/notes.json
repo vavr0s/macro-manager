@@ -1,14 +1,14 @@
 {
   "en": [
-    "Conquest overlay menu: Preview (until restart) shows the overlay all the time, also outside the war and without the game (with sample data), so you can check how it looks and pick its corner."
+    "Conquest overlay: Own position (drag the preview) - the overlay can be placed anywhere by dragging it with the mouse while the preview is on. The place is kept relative to the game window."
   ],
   "cs": [
-    "Nabídka Overlay dobývání: Náhled (do restartu) ukáže overlay pořád, i mimo válku a bez hry (s ukázkovými daty), abys viděl, jak vypadá, a vybral si roh."
+    "Overlay dobývání: Vlastní pozice (přetáhni náhled) – overlay jde myší přetáhnout kamkoli, dokud je zapnutý náhled. Pozice se drží vůči oknu hry."
   ],
   "pl": [
-    "Menu Nakładka podbojów: Podgląd (do restartu) pokazuje nakładkę cały czas, także poza wojną i bez gry (z przykładowymi danymi), żeby sprawdzić wygląd i wybrać róg."
+    "Nakładka podbojów: Własna pozycja (przeciągnij podgląd) – nakładkę można przeciągnąć myszą w dowolne miejsce, gdy podgląd jest włączony. Pozycja jest liczona względem okna gry."
   ],
   "de": [
-    "Menü Eroberungs-Overlay: Vorschau (bis zum Neustart) zeigt das Overlay jederzeit, auch außerhalb des Krieges und ohne Spiel (mit Beispieldaten), damit du Aussehen und Ecke prüfen kannst."
+    "Eroberungs-Overlay: Eigene Position (Vorschau ziehen) – das Overlay lässt sich bei eingeschalteter Vorschau mit der Maus beliebig platzieren. Die Position gilt relativ zum Spielfenster."
   ]
 }

@@ -19,7 +19,7 @@ ConqNow() => A_Hour * 3600 + A_Min * 60 + A_Sec
 ConqTick() {
     global ConqState, ConqDay
     static shown := false, lastKey := "", lastScan := 0
-    if !IsSet(ConqGui) || !ConqGui
+    if !IsSet(ConqGui) || !ConqGui || ConqDragging
         return
     now := ConqNow()
     if (!IsSet(ConqDay) || ConqDay != A_YYYY A_MM A_DD || now < (ConqStart - ConqShowBefore) * 60) {
@@ -48,7 +48,8 @@ ConqTick() {
         ConqPaint(s, now, demo)
         lastKey := key
     }
-    xy := OverlayPlace(rc, ConqPos, ConqState.w, ConqState.h, s)
+    xy := ConqPos = "xy" ? [rc.x + Round(ConqPX * Max(0, rc.w - ConqState.w)), rc.y + Round(ConqPY * Max(0, rc.h - ConqState.h))]
+        : OverlayPlace(rc, ConqPos, ConqState.w, ConqState.h, s)
     LayeredBlit(ConqGui, ConqState, xy[1], xy[2])
     if !shown {
         ConqGui.Show("NA")
@@ -282,6 +283,7 @@ ConqMenu() {
     for p in OverlayPlaces()
         if (p[1] != "off")
             sub.Add(p[2], ConqSetPos.Bind(p[1]))
+    sub.Add(_T("Own position (drag the preview)"), ConqOwnPos)
     A_TrayMenu.Add(_T("Conquest overlay"), sub)
     ConqChecks(sub)
     return sub
@@ -294,6 +296,7 @@ ConqChecks(sub) {
     for p in OverlayPlaces()
         if (p[1] != "off")
             (p[1] = ConqPos) ? sub.Check(p[2]) : sub.Uncheck(p[2])
+    (ConqPos = "xy") ? sub.Check(_T("Own position (drag the preview)")) : sub.Uncheck(_T("Own position (drag the preview)"))
 }
 
 ConqToggle(*) {
@@ -308,9 +311,48 @@ ConqToggle(*) {
 ConqTogglePreview(*) {
     global ConqPreview
     ConqPreview := !ConqPreview
+    try WinSetExStyle(ConqPreview ? "-0x20" : "+0x20", ConqGui.Hwnd)   ; only the preview takes the mouse (to drag it)
     ConqChecks(ConqMenuObj)
     ConqTick()
 }
+
+; own position: turns the preview on, the overlay is then dragged with the mouse wherever it is wanted
+ConqOwnPos(*) {
+    if !ConqPreview
+        ConqTogglePreview()
+    TrayTip(_T("Drag the overlay with the mouse where you want it. Best with the game in front - the place is kept relative to the game window."), "ComboCrown")
+}
+
+; left button on the overlay in preview: move it with the mouse, then keep the place as a share of the free space
+ConqLDown(wParam, lParam, msg, hwnd) {
+    global ConqDragging, ConqPos, ConqPX, ConqPY
+    if (!ConqPreview || !ConqGui || hwnd != ConqGui.Hwnd)
+        return
+    rc := ConqTarget(true)
+    CoordMode("Mouse", "Screen")
+    gx := lParam << 48 >> 48, gy := lParam << 32 >> 48              ; where in the overlay it was grabbed
+    WinGetPos(, , &ww, &wh, ConqGui.Hwnd)
+    ConqDragging := true
+    loop {
+        MouseGetPos(&x, &y)
+        nx := Min(Max(x - gx, rc.x), rc.x + Max(0, rc.w - ww))
+        ny := Min(Max(y - gy, rc.y), rc.y + Max(0, rc.h - wh))
+        DllCall("SetWindowPos", "Ptr", ConqGui.Hwnd, "Ptr", 0, "Int", nx, "Int", ny, "Int", 0, "Int", 0, "UInt", 0x15)  ; NOSIZE|NOZORDER|NOACTIVATE
+        if !GetKeyState("LButton")
+            break
+        Sleep(10)
+    }
+    WinGetPos(&wx, &wy, , , ConqGui.Hwnd)
+    ConqPX := ConqFrac(rc.w > ww ? (wx - rc.x) / (rc.w - ww) : 0)
+    ConqPY := ConqFrac(rc.h > wh ? (wy - rc.y) / (rc.h - wh) : 0)
+    ConqPos := "xy"
+    ConqDragging := false
+    ConqChecks(ConqMenuObj)
+    Save()
+    return 0
+}
+
+ConqFrac(v) => IsNumber(v) ? Round(Min(Max(v + 0, 0), 1), 4) : 0
 
 ; writes every new OCR reading of the message box to config\conquest.log (to tune the recognition)
 ConqToggleLog(*) {

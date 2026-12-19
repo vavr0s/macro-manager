@@ -2073,10 +2073,24 @@
    "ConqLog ? sub.Check(_T(\"Log what is read (for support)\")) : sub.Uncheck(_T(\"Log what is read (for support)\"))"
   ]
  },
+ "Own position (drag the preview)": {
+  "en": "Own position (drag the preview)",
+  "ctx": [
+   "sub.Add(_T(\"Own position (drag the preview)\"), ConqOwnPos)",
+   "(ConqPos = \"xy\") ? sub.Check(_T(\"Own position (drag the preview)\")) : sub.Uncheck(_T(\"Own position (drag the preview)\"))",
+   "(ConqPos = \"xy\") ? sub.Check(_T(\"Own position (drag the preview)\")) : sub.Uncheck(_T(\"Own position (drag the preview)\"))"
+  ]
+ },
  "Conquest overlay": {
   "en": "Conquest overlay",
   "ctx": [
    "A_TrayMenu.Add(_T(\"Conquest overlay\"), sub)"
+  ]
+ },
+ "Drag the overlay with the mouse where you want it. Best with the game in front - the place is kept relative to the game window.": {
+  "en": "Drag the overlay with the mouse where you want it. Best with the game in front - the place is kept relative to the game window.",
+  "ctx": [
+   "TrayTip(_T(\"Drag the overlay with the mouse where you want it. Best with the game in front - the place is kept relative to the game window.\"), \"ComboCrown\")"
   ]
  },
  "Release notes": {

@@ -1,9 +1,9 @@
 {
-  "version": "1.24.4",
+  "version": "1.24.5",
   "url": "https://raw.githubusercontent.com/vavr0s/macro-manager/beta/Macro%20Manager.ahk",
-  "sha256": "b2cbb173a073cc73d83e82419dcea0fae96810acebbaa2a5390368b10322cfee",
-  "notes": "BETA build - for testing.\n- Conquest overlay menu: Preview (until restart) shows the overlay all the time, also outside the war and without the game (with sample data), so you can check how it looks and pick its corner.",
-  "notes_cs": "BETA verze \u2013 k testov\u00e1n\u00ed.\n- Nab\u00eddka Overlay dob\u00fdv\u00e1n\u00ed: N\u00e1hled (do restartu) uk\u00e1\u017ee overlay po\u0159\u00e1d, i mimo v\u00e1lku a bez hry (s uk\u00e1zkov\u00fdmi daty), abys vid\u011bl, jak vypad\u00e1, a vybral si roh.",
-  "notes_pl": "Wersja BETA \u2013 do test\u00f3w.\n- Menu Nak\u0142adka podboj\u00f3w: Podgl\u0105d (do restartu) pokazuje nak\u0142adk\u0119 ca\u0142y czas, tak\u017ce poza wojn\u0105 i bez gry (z przyk\u0142adowymi danymi), \u017ceby sprawdzi\u0107 wygl\u0105d i wybra\u0107 r\u00f3g.",
-  "notes_de": "BETA-Version \u2013 zum Testen.\n- Men\u00fc Eroberungs-Overlay: Vorschau (bis zum Neustart) zeigt das Overlay jederzeit, auch au\u00dferhalb des Krieges und ohne Spiel (mit Beispieldaten), damit du Aussehen und Ecke pr\u00fcfen kannst."
+  "sha256": "25bc27d8051d2d3ea6a1ce7580546d93e7e801fdd0095a57860122172439d65a",
+  "notes": "BETA build - for testing.\n- Conquest overlay: Own position (drag the preview) - the overlay can be placed anywhere by dragging it with the mouse while the preview is on. The place is kept relative to the game window.",
+  "notes_cs": "BETA verze \u2013 k testov\u00e1n\u00ed.\n- Overlay dob\u00fdv\u00e1n\u00ed: Vlastn\u00ed pozice (p\u0159et\u00e1hni n\u00e1hled) \u2013 overlay jde my\u0161\u00ed p\u0159et\u00e1hnout kamkoli, dokud je zapnut\u00fd n\u00e1hled. Pozice se dr\u017e\u00ed v\u016f\u010di oknu hry.",
+  "notes_pl": "Wersja BETA \u2013 do test\u00f3w.\n- Nak\u0142adka podboj\u00f3w: W\u0142asna pozycja (przeci\u0105gnij podgl\u0105d) \u2013 nak\u0142adk\u0119 mo\u017cna przeci\u0105gn\u0105\u0107 mysz\u0105 w dowolne miejsce, gdy podgl\u0105d jest w\u0142\u0105czony. Pozycja jest liczona wzgl\u0119dem okna gry.",
+  "notes_de": "BETA-Version \u2013 zum Testen.\n- Eroberungs-Overlay: Eigene Position (Vorschau ziehen) \u2013 das Overlay l\u00e4sst sich bei eingeschalteter Vorschau mit der Maus beliebig platzieren. Die Position gilt relativ zum Spielfenster."
 }

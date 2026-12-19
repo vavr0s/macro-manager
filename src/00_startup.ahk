@@ -119,6 +119,7 @@ OverlayPos := "tc"     ; in-game overlay of the All macros switch: off / tl / tc
 OvGui := 0, OvState := 0, OvMenu := 0
 ; conquest overlay (31_conquest.ahk): macros.ini [main] conquest / conqapp / conqpos
 ConqOn := false, ConqApp := "TClient.exe", ConqPos := "tl", ConqLog := false, ConqPreview := false
+ConqPX := 0, ConqPY := 0, ConqDragging := false   ; own position (conqpos=xy): share of the free space in the game window, 0..1
 ConqGui := 0, ConqState := 0, ConqMenuObj := 0
 ConqAreas := ["Mosud Spy Camp", "Teiyon Kaos Abbey", "Land of Fire", "Wanderer's Encampment", "Fort of the Admirer"
     , "Spirit Sanctuary", "Lost Fort", "Village of Lumberjacks", "Small Village", "Jungle Fort", "Hunters' Encampment", "Jullulia"]
@@ -270,6 +271,7 @@ verTxt := AddHint(Main, "x740 y+4 w90 Center", "v" AppVersion)
 
 LV.OnEvent("ItemCheck", OnCheck)
 OnMessage(0x201, OnLvLDown)
+OnMessage(0x201, ConqLDown)          ; drag the conquest overlay while its preview is on
 OnMessage(0x203, OnLvLDown)                ; mouse down on the list: drag over rows = select, drag out = export
 DllCall("ole32\OleInitialize", "Ptr", 0)
 LV.OnEvent("DoubleClick", OnDouble)
